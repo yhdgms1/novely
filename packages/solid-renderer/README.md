@@ -1,6 +1,6 @@
 # @novely/solid-renderer
 
-Renderer for @novely/core powered by SolidJS
+Renderer for @novely/core powered by SolidJS 2.0
 
 ## Features Used
 

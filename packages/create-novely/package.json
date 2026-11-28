@@ -1,6 +1,6 @@
 {
 	"name": "create-novely",
-	"version": "0.13.1",
+	"version": "0.15.0",
 	"keywords": [
 		"novel",
 		"novely"
@@ -22,6 +22,12 @@
 	"bin": {
 		"create-novely": "index.cjs"
 	},
+	"files": [
+		"dist/*",
+		"index.cjs",
+		"template-basic",
+		"license"
+	],
 	"type": "commonjs",
 	"main": "./index.cjs",
 	"publishConfig": {

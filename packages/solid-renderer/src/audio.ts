@@ -1,7 +1,5 @@
 import type { AudioHandle, Context, Data, Renderer, StorageData, Stored } from '@novely/core';
 import { createAudio as createWebAudio, prefetchAudio } from 'simple-web-audio';
-import { noop } from '../utils';
-import type { AudioStore } from './types';
 
 type AudioContext = Context['audio'];
 type AudioMisc = Pick<Renderer['misc'], 'preloadAudioBlocking'>;
@@ -12,19 +10,25 @@ type KeepAudio = {
 	sounds: Set<string>;
 };
 
+type AudioInstance = ReturnType<typeof createWebAudio>;
+
+type AudioStore = {
+	music: Partial<Record<string, AudioInstance>>;
+	sound: Partial<Record<string, AudioInstance>>;
+	voices: Partial<Record<string, AudioInstance>>;
+	voice?: AudioInstance;
+};
+
 const TYPE_META_MAP = {
 	music: 2,
 	sound: 3,
 	voice: 4,
 } as const;
 
+const noop = () => {};
+
 /**
- * Audio easy! This implementation uses `simple-web-audio` package under the hood.
- *
- * @example
- * ```ts
- * const audio = createAudio(options.storageData);
- * ```
+ * Audio implementation backed by simple-web-audio.
  */
 const createAudio = (storageData: StorageDataStore) => {
 	let started = false;
@@ -80,7 +84,6 @@ const createAudio = (storageData: StorageDataStore) => {
 					resource.pause();
 				},
 				play(loop) {
-					// todo: do audio better (again)
 					if (resource.playing) {
 						resource.volume = getVolume(method);
 						resource.loop = loop;
@@ -156,7 +159,6 @@ const createAudio = (storageData: StorageDataStore) => {
 			for (const music of [...musics, ...sounds]) {
 				if (!music) continue;
 
-				// todo: when going to setting menu `pause` instead of `stop`
 				music.stop();
 			}
 
@@ -171,8 +173,7 @@ const createAudio = (storageData: StorageDataStore) => {
 	};
 
 	/**
-	 * Used in clear action when audio should be cleared
-	 * @param keepAudio Passed from Clear Action
+	 * Used in the clear action when audio should be kept.
 	 */
 	const clear = (keepAudio: KeepAudio) => {
 		context.voiceStop();
@@ -185,21 +186,19 @@ const createAudio = (storageData: StorageDataStore) => {
 		const clearEntries = entries.flatMap(([incoming, keep]) => {
 			return Object.entries(incoming)
 				.filter(([name]) => !keep.has(name))
-				.map(([_, a]) => a);
+				.map(([_, audio]) => audio);
 		});
 
-		for (const music of clearEntries) {
-			if (!music) continue;
+		for (const audio of clearEntries) {
+			if (!audio) continue;
 
-			music.stop();
+			audio.stop();
 		}
 	};
 
 	return {
 		context,
-
 		clear,
-
 		getVolume,
 		getAudio,
 	};

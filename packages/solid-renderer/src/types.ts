@@ -1,6 +1,5 @@
 import type { CharacterHandle, NovelyScreen } from '@novely/core';
-import type { JSX } from 'solid-js';
-import type { MountableElement } from 'solid-js/web';
+import type { JSX } from '@solidjs/web';
 
 type StateScreen = () => {
 	mount(): Element | JSX.Element;
@@ -40,7 +39,7 @@ type CreateSolidRendererOptions = {
 	 * Where Novely will be mounted
 	 * @default document.body
 	 */
-	target?: MountableElement;
+	target?: Element | Document | ShadowRoot | DocumentFragment | Node;
 	/**
 	 * Show audio settings in settings menu?
 	 * @default true

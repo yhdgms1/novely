@@ -1,5 +1,5 @@
 import type { CustomHandler, ValidAction, NovelyAsset } from '@novely/core';
-import { noop } from '@novely/renderer-toolkit';
+import { noop } from '../internal';
 import { useContextState } from '../context-state';
 import { createImageSync } from '$utils';
 

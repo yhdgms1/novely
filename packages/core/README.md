@@ -17,11 +17,11 @@ You can find documentation on the [website](https://novely.deno.dev/guide/gettin
 ## Examples
 
 ```ts
-import { createSolidRenderer } from '@novely/solid-renderer';
+import { createRenderer } from '@novely/solid-renderer';
 import { novely, EN } from '@novely/core';
 
 const engine = novely({
-	renderer: createSolidRenderer().renderer,
+	renderer: createRenderer().renderer,
 	translation: {
 		en: {
 			internal: EN,

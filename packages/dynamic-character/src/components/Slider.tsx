@@ -1,32 +1,49 @@
-import type { Accessor, Component, JSX } from 'solid-js';
-import type { AllThis } from '../types';
-import { createSignal, createEffect, untrack, createSelector, For } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import type { Accessor, Component } from 'solid-js';
+import { createEffect, createSignal, For } from 'solid-js';
+import type { AllThis, EmotionObject } from '../types';
 
 type SliderProps = {
 	initialSlideIndex: number;
 	slides: string[];
 	expanded: boolean;
+	appearance: EmotionObject;
 	translation: AllThis['options']['translation'][string];
-
-	children: (slide: string, i: Accessor<number>) => JSX.Element;
-	onIndexChange: (currentIndex: number) => void;
+	children: (slide: string, index: Accessor<number>) => JSX.Element;
+	onIndexChange: (currentIndex: number, appearance: EmotionObject) => void;
 };
 
 const Slider: Component<SliderProps> = (props) => {
-	const [currentSlide, setCurrentSlide] = createSignal(props.initialSlideIndex);
-	const isSelected = createSelector(currentSlide);
+	const [currentSlide, setCurrentSlide] = createSignal(() => props.initialSlideIndex);
+	let onIndexChange: (index: number, appearance: EmotionObject) => void = () => {};
+	let currentAppearance: EmotionObject;
 
-	createEffect(() => {
-		const currentIndex = currentSlide();
+	createEffect(
+		() => props.onIndexChange,
+		(callback) => {
+			onIndexChange = callback;
+		},
+	);
 
-		untrack(() => props.onIndexChange(currentIndex));
-	});
+	createEffect(
+		() => props.appearance,
+		(appearance) => {
+			currentAppearance = appearance;
+		},
+	);
+
+	createEffect(
+		() => currentSlide(),
+		(currentIndex) => {
+			onIndexChange(currentIndex, currentAppearance);
+		},
+	);
 
 	return (
 		<div
 			role="region"
 			aria-label={props.translation.ui.variants}
-			classList={{
+			class={{
 				'ndc-slider': true,
 				'ndc-slider-picker-collapsed': !props.expanded,
 			}}
@@ -44,17 +61,11 @@ const Slider: Component<SliderProps> = (props) => {
 					class="ndc-button-nav ndc-button-nav-prev"
 					aria-label={props.translation.ui.prevSlide}
 					onClick={() => {
-						setCurrentSlide((slide) => {
-							if (slide > 0) {
-								return slide - 1;
-							}
-
-							return props.slides.length - 1;
-						});
+						setCurrentSlide((slide) => (slide > 0 ? slide - 1 : props.slides.length - 1));
 					}}
 				>
 					<svg data-icon fill="currentColor" viewBox="0 0 256 256">
-						<path d="M165.66 202.34a8 8 0 0 1-11.32 11.32l-80-80a8 8 0 0 1 0-11.32l80-80a8 8 0 0 1 11.32 11.32L91.31 128Z" />
+						<path d="M165.66 202.34a8 8 0 0 1-11.32 11.32l-80-80a8 8 0 0 1 0-11.32l80-80a8 8 0 0 1 11.32-11.32L91.31 128Z" />
 					</svg>
 				</button>
 
@@ -63,36 +74,28 @@ const Slider: Component<SliderProps> = (props) => {
 					class="ndc-button-nav ndc-button-nav-next"
 					aria-label={props.translation.ui.nextSlide}
 					onClick={() => {
-						setCurrentSlide((slide) => {
-							if (slide < props.slides.length - 1) {
-								return slide + 1;
-							}
-
-							return 0;
-						});
+						setCurrentSlide((slide) => (slide < props.slides.length - 1 ? slide + 1 : 0));
 					}}
 				>
 					<svg data-icon fill="currentColor" viewBox="0 0 256 256">
-						<path d="m181.66 133.66-80 80a8 8 0 0 1-11.32-11.32L164.69 128 90.34 53.66a8 8 0 0 1 11.32-11.32l80 80a8 8 0 0 1 0 11.32Z" />
+						<path d="m181.66 133.66-80 80a8 8 0 0 1 0 11.32l80-80a8 8 0 0 1-11.32-11.32L164.69 128 90.34 53.66a8 8 0 0 1 11.32-11.32l80 80a8 8 0 0 1 0 11.32Z" />
 					</svg>
 				</button>
 			</div>
 
 			<div class="ndc-slides" aria-live="polite">
 				<For each={props.slides}>
-					{(variant, i) => {
-						return (
-							<div
-								role="group"
-								classList={{
-									'ndc-slide': true,
-									'ndc-slide-active': isSelected(i()),
-								}}
-							>
-								{props.children(variant, i)}
-							</div>
-						);
-					}}
+					{(variant, index) => (
+						<div
+							role="group"
+							class={{
+								'ndc-slide': true,
+								'ndc-slide-active': currentSlide() === index(),
+							}}
+						>
+							{props.children(variant, index)}
+						</div>
+					)}
 				</For>
 			</div>
 		</div>

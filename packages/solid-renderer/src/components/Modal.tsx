@@ -1,43 +1,34 @@
-import { clsx } from 'clsx';
-import type { Accessor, FlowComponent, JSX } from 'solid-js';
-import { createEffect, onCleanup, splitProps, untrack } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import type { Accessor, FlowComponent } from 'solid-js';
+import { createEffect, omit, onSettled, untrack } from 'solid-js';
 
 type NativeAttrs = JSX.DialogHtmlAttributes<HTMLDialogElement>;
-type FinalNativeAttrs = Exclude<NativeAttrs, 'open' | 'ref' | 'classList'>;
+type FinalNativeAttrs = Omit<NativeAttrs, 'open' | 'ref' | 'children'>;
 
 type ModalProps = FinalNativeAttrs & {
 	isOpen: Accessor<boolean>;
 	setIsOpen?: (value: boolean) => void;
-
 	trapFocus: Accessor<boolean>;
 	isModal: boolean;
 };
 
 const Modal: FlowComponent<ModalProps> = (props) => {
-	const [it, rest] = splitProps(props, ['isOpen', 'setIsOpen', 'trapFocus', 'isModal']);
+	const rest = omit(props, 'isOpen', 'setIsOpen', 'trapFocus', 'isModal', 'class', 'children');
 
-	let dialog!: HTMLDialogElement;
+	let dialog: HTMLDialogElement | undefined;
 
 	const handleKeydown = (event: KeyboardEvent) => {
-		if (untrack(it.isOpen) && event.key === 'Tab') {
-			if (!untrack(it.trapFocus)) {
-				/**
-				 * When multiple Modals are opened we can prevent one from breaking another
-				 */
-				return;
-			}
+		if (untrack(props.isOpen) && event.key === 'Tab') {
+			if (!untrack(props.trapFocus) || !dialog) return;
 
-			if (!dialog) {
-				/**
-				 * In case dialog in undefined
-				 */
-				return;
-			}
+			const tabbable = Array.from(dialog.querySelectorAll('*')).filter(
+				(node) => (node as HTMLElement).tabIndex >= 0,
+			);
 
-			const nodes = dialog.querySelectorAll('*');
-			const tabbable = Array.from(nodes).filter((node) => (node as HTMLElement).tabIndex >= 0);
+			if (tabbable.length === 0) return;
 
 			let index = tabbable.indexOf(document.activeElement!);
+
 			if (index === -1 && event.shiftKey) index = 0;
 
 			index += tabbable.length + (event.shiftKey ? -1 : 1);
@@ -48,17 +39,32 @@ const Modal: FlowComponent<ModalProps> = (props) => {
 		}
 	};
 
-	addEventListener('keydown', handleKeydown);
-	onCleanup(() => removeEventListener('keydown', handleKeydown));
+	onSettled(() => {
+		window.addEventListener('keydown', handleKeydown);
 
-	createEffect(() => {
-		/**
-		 * Modal requires to call `showModal`. When `showModal` is called ::backdrop is visible
-		 */
-		dialog[it.isOpen() ? (it.isModal ? 'showModal' : 'show') : 'close']();
+		return () => window.removeEventListener('keydown', handleKeydown);
 	});
 
-	return <dialog {...rest} class={clsx('dialog', rest.class)} ref={dialog} />;
+	createEffect(
+		() => [props.isOpen(), props.isModal] as const,
+		([isOpen, isModal]) => {
+			if (!dialog) return;
+
+			dialog[isOpen ? (isModal ? 'showModal' : 'show') : 'close']();
+		},
+	);
+
+	return (
+		<dialog
+			{...rest}
+			class={['dialog', props.class]}
+			ref={(element) => {
+				dialog = element;
+			}}
+		>
+			{props.children}
+		</dialog>
+	);
 };
 
 export { Modal };

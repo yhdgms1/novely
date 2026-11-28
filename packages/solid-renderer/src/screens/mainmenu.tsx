@@ -1,7 +1,6 @@
 import { Icon } from '$components';
 import { useData } from '$context';
 import { simple } from '$utils';
-import { from } from '$utils';
 import type { NovelyScreen } from '@novely/core';
 import type { VoidComponent } from 'solid-js';
 import { For, Show } from 'solid-js';
@@ -10,12 +9,10 @@ const MainMenu: VoidComponent = () => {
 	const { t, storageData, coreData, options, $rendererState } = useData();
 	const language = () => storageData().meta[0];
 
-	const rendererStore = from($rendererState);
-
 	const goto = simple((screen: NovelyScreen | (string & Record<never, never>)) => {
 		if (!coreData().dataLoaded) return;
 
-		$rendererState.mutate((s) => s.screen, screen as NovelyScreen);
+		$rendererState.setKey('screen', screen as NovelyScreen);
 	});
 
 	return (
@@ -64,7 +61,7 @@ const MainMenu: VoidComponent = () => {
 
 				<Show when={language()} keyed>
 					{/* In case developer needs an icon they could provide it in HTML as a `innerHTML` prop */}
-					{(_) => <For each={rendererStore()!.mainmenu}>{(item) => <button {...item(goto)} />}</For>}
+					<For each={$rendererState.mainmenu}>{(item) => <button {...item(goto)} />}</For>
 				</Show>
 			</div>
 		</div>

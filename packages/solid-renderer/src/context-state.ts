@@ -1,5 +1,5 @@
 import type { ContextImages } from './custom-actions/show-hide-image';
-import { createContextStateRoot } from '@novely/renderer-toolkit';
+import { createContextStateRoot } from './state';
 
 const { useContextState, removeContextState } = createContextStateRoot(() => {
 	return {

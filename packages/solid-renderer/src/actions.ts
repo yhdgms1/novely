@@ -1,11 +1,25 @@
-import { onCleanup } from 'solid-js';
+import { onSettled } from 'solid-js';
 
-const clickOutside = (node: HTMLElement, handler: () => void) => {
-	const handleClick = (event: MouseEvent) =>
-		node && !node.contains(event.target as HTMLElement) && !event.defaultPrevented && handler && handler();
+const clickOutside = (handler: () => void) => {
+	let node: HTMLElement | undefined;
 
-	document.addEventListener('click', handleClick, true);
-	onCleanup(() => document.removeEventListener('click', handleClick, true));
+	onSettled(() => {
+		if (!node) return;
+
+		const handleClick = (event: MouseEvent) => {
+			if (node && !node.contains(event.target as HTMLElement) && !event.defaultPrevented) {
+				handler();
+			}
+		};
+
+		document.addEventListener('click', handleClick, true);
+
+		return () => document.removeEventListener('click', handleClick, true);
+	});
+
+	return (element: HTMLElement) => {
+		node = element;
+	};
 };
 
 export { clickOutside };

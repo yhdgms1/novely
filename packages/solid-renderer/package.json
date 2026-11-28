@@ -1,6 +1,6 @@
 {
 	"name": "@novely/solid-renderer",
-	"version": "0.54.0",
+	"version": "0.56.0",
 	"keywords": [
 		"novel",
 		"novely",
@@ -39,21 +39,22 @@
 	},
 	"dependencies": {
 		"@novely/core": "workspace:^",
-		"@novely/renderer-toolkit": "workspace:*",
-		"@solid-primitives/destructure": "^0.2.3",
-		"clsx": "^2.1.1",
+		"@solid-primitives/refs": "^3.0.0",
+		"@solid-primitives/transition-group": "^2.0.0",
+		"@solidjs/web": "~2.0.4",
 		"es-toolkit": "^1.39.5",
-		"solid-js": "~1.9.11",
-		"solid-transition-group": "^0.3.0"
+		"simple-web-audio": "^0.10.0",
+		"solid-js": "~2.0.4"
 	},
 	"devDependencies": {
 		"@tsdown/css": "^0.21.4",
-		"rolldown-plugin-solid": "^0.2.1",
+		"rolldown-plugin-solid-compiler": "^1.0.0",
 		"tsdown": "^0.21.4",
 		"typescript": "^5.9.3"
 	},
 	"peerDependencies": {
 		"@novely/core": "*",
-		"solid-js": "*"
+		"@solidjs/web": "^2.0.0",
+		"solid-js": "^2.0.0"
 	}
 }

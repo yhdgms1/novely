@@ -5,16 +5,15 @@ import {
 	RU,
 	Story,
 	TextContent,
-	ValidAction,
 	asset,
 	extendAction,
 	novely,
 	pauseOnBlur,
+	storageAdapterLocal,
 } from '@novely/core';
-import { adapterLocalStorage, cloneFunction, flexStorage } from '@novely/flex-storage';
 import { createRenderer } from '@novely/solid-renderer';
 
-import { hideParticles, showParticles } from '@novely/particles';
+import { showParticles } from '@novely/particles';
 import { snow } from './particles';
 
 import '@novely/moment-presser/style.css';
@@ -40,14 +39,12 @@ import sakura_girl from './assets/sakura_girl.mp3';
 
 import narrator0000 from './assets/narrator0000.mp3';
 
-const { emitter, renderer, registerScreen, registerMainmenuItem } = createRenderer({
+const { renderer } = createRenderer({
 	fullscreen: false,
 });
 
-const storage = flexStorage({
-	adapter: adapterLocalStorage({
-		key: 'askd2192n',
-	}),
+const storage = storageAdapterLocal({
+	key: 'askd2192n',
 });
 
 const outdoor = asset(outdoor_png);
@@ -114,7 +111,7 @@ const engine = novely({
 	},
 
 	data: {
-		purchases: new Set<'choice__start__rude'>(),
+		purchases: {} as Partial<Record<'choice__start__rude', boolean>>,
 	},
 
 	autosaves: true,
@@ -445,10 +442,10 @@ false &&
 					title: 'Ответить грубо',
 					children: [action.say('You', 'Шо ты чепуха, фарту масти')],
 					active: () => {
-						return engine.data().purchases.has('choice__start__rude');
+						return Boolean(engine.data().purchases['choice__start__rude']);
 					},
 					onSelect: () => {
-						if (engine.data().purchases.has('choice__start__rude')) {
+						if (engine.data().purchases['choice__start__rude']) {
 							return;
 						}
 
@@ -460,7 +457,7 @@ false &&
 							console.log('Ad is shown');
 							console.log('Item purchased');
 
-							engine.data().purchases.add('choice__start__rude');
+							engine.data({ purchases: { choice__start__rude: true } });
 
 							resolve();
 						}, 3000);

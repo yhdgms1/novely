@@ -1,9 +1,9 @@
 import { removeTagsFromHTML } from '$utils';
 import type { Context } from '@novely/core';
 import type { VoidComponent } from 'solid-js';
-import { createSignal, createEffect, For, Show } from 'solid-js';
-import { Icon, Modal, Await } from '$components';
-import { createAudio } from '@novely/renderer-toolkit';
+import { createSignal, createEffect, createMemo, For, Loading, Show } from 'solid-js';
+import { Icon, Modal } from '$components';
+import type { createAudio } from '../audio';
 import { useData } from '$context';
 
 type DialogOverviewProps = {
@@ -30,29 +30,33 @@ const DialogOverview: VoidComponent<DialogOverviewProps> = (props) => {
 
 	let playingId = 0;
 
-	createEffect(() => {
-		const current = currentlyPlaying();
-		const scrollAreaElement = scrollArea();
+	const entries = createMemo(() => (props.shown ? data.options.getDialogOverview() : []));
 
-		if (props.shown) {
-			/**
-			 * When I open dialog overview — stop currently playing voice
-			 */
-			props.context.audio.voiceStop();
+	createEffect(
+		() => [props.shown, currentlyPlaying(), scrollArea()] as const,
+		([shown, current, scrollAreaElement]) => {
+			if (shown) {
+				/**
+				 * When I open dialog overview — stop currently playing voice
+				 */
+				props.context.audio.voiceStop();
 
-			if (scrollAreaElement) {
-				Promise.resolve().then(() => {
-					scrollAreaElement.lastElementChild?.scrollIntoView();
-				});
+				if (scrollAreaElement) {
+					Promise.resolve().then(() => {
+						scrollAreaElement.lastElementChild?.scrollIntoView();
+					});
+				}
+			} else {
+				/**
+				 * When I close it, stop currently playing voice from dialog overview
+				 */
+				current?.stop();
+				setCurrentlyPlaying(null);
 			}
-		} else {
-			/**
-			 * When I close it, stop currently playing voice from dialog overview
-			 */
-			current?.stop();
-			setCurrentlyPlaying(null);
-		}
-	});
+
+			return () => current?.stop();
+		},
+	);
 
 	return (
 		<Modal class="dialog-overview" isModal={true} isOpen={() => props.shown} trapFocus={() => props.shown}>
@@ -73,74 +77,70 @@ const DialogOverview: VoidComponent<DialogOverviewProps> = (props) => {
 			<div class="dialog-overview__body">
 				<table class="dialog-overview__list" ref={setScrollArea}>
 					<Show when={props.shown} keyed>
-						<Await for={data.options.getDialogOverview()}>
-							{(entries) => (
-								<For each={entries()}>
-									{(entry) => (
-										<tr class="dialog-overview__list-item">
-											<td class="dialog-overview__list-item__name">
-												<span>{removeTagsFromHTML(entry.name)}</span>
-											</td>
+						<Loading>
+							<For each={entries()}>
+								{(entry) => (
+									<tr class="dialog-overview__list-item">
+										<td class="dialog-overview__list-item__name">
+											<span>{removeTagsFromHTML(entry.name)}</span>
+										</td>
 
-											<td>
-												<Show when={entry.voice}>
-													<button
-														type="button"
-														class="dialog-overview__button-audio-control"
-														onClick={async () => {
-															if (!entry.voice) return;
+										<td>
+											<Show when={entry.voice}>
+												<button
+													type="button"
+													class="dialog-overview__button-audio-control"
+													onClick={async () => {
+														if (!entry.voice) return;
 
-															const voice = props.audio.getAudio('voice', entry.voice);
-															const source = currentlyPlayingSource();
+														const voice = props.audio.getAudio('voice', entry.voice);
+														const source = currentlyPlayingSource();
 
-															if (currentlyPlayingSource() === entry.voice) {
-																await voice.stop();
+														if (currentlyPlayingSource() === entry.voice) {
+															await voice.stop();
 
-																setCurrentlyPlaying(null);
-																setCurrentlyPlayingSource('');
-															} else {
-																if (source) {
-																	const previous = props.audio.getAudio('voice', source);
+															setCurrentlyPlaying(null);
+															setCurrentlyPlayingSource('');
+														} else {
+															if (source) {
+																const previous = props.audio.getAudio('voice', source);
 
-																	await previous.stop();
+																await previous.stop();
+															}
+
+															setCurrentlyPlaying(voice);
+															setCurrentlyPlayingSource(entry.voice);
+
+															await voice.reset();
+															await voice.play();
+
+															const currentPlayingId = ++playingId;
+
+															voice.onEnded(() => {
+																if (currentPlayingId === playingId) {
+																	setCurrentlyPlaying(null);
+																	setCurrentlyPlayingSource('');
 																}
+															});
+														}
+													}}
+												>
+													<Icon
+														icon={
+															currentlyPlayingSource() === entry.voice ? '#novely-stop-icon' : '#novely-play-icon'
+														}
+													/>
+												</button>
+											</Show>
+										</td>
 
-																setCurrentlyPlaying(voice);
-																setCurrentlyPlayingSource(entry.voice);
-
-																await voice.reset();
-																await voice.play();
-
-																const currentPlayingId = ++playingId;
-
-																voice.onEnded(() => {
-																	if (currentPlayingId === playingId) {
-																		setCurrentlyPlaying(null);
-																		setCurrentlyPlayingSource('');
-																	}
-																});
-															}
-														}}
-													>
-														<Icon
-															icon={
-																currentlyPlayingSource() === entry.voice
-																	? '#novely-stop-icon'
-																	: '#novely-play-icon'
-															}
-														/>
-													</button>
-												</Show>
-											</td>
-
-											<td class="dialog-overview__list-item__text">
-												<span>{removeTagsFromHTML(entry.text)}</span>
-											</td>
-										</tr>
-									)}
-								</For>
-							)}
-						</Await>
+										<td class="dialog-overview__list-item__text">
+											<span>{removeTagsFromHTML(entry.text)}</span>
+										</td>
+									</tr>
+								)}
+							</For>
+						</Loading>
 					</Show>
 				</table>
 			</div>

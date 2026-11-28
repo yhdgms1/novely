@@ -11,13 +11,11 @@ import type {
 } from './types';
 
 import { createImage, createImageSync, waitForImage } from '$utils';
+import { render } from '@solidjs/web';
+import { createEffect, createRoot } from 'solid-js';
+import { createAudio, createAudioMisc } from './audio';
+import { createRootComponent } from './components/Root';
 import {
-	createAudio,
-	createAudioMisc,
-	createGetContext,
-	createRendererState,
-	createRootSetter,
-	createStartFunction,
 	handleBackgroundAction,
 	handleChoiceAction,
 	handleClearAction,
@@ -27,14 +25,13 @@ import {
 	handleInputAction,
 	handleTextAction,
 	handleVibrateAction,
-	noop,
-} from '@novely/renderer-toolkit';
-import { render } from 'solid-js/web';
-import { createRootComponent } from './components/Root';
+} from './context-actions';
 import { removeContextState, useContextState } from './context-state';
 import { hideImage, setMood, showImage } from './custom-actions';
 import { createEmitter } from './emitter';
+import { createGetContext, createRootSetter, createStartFunction, noop } from './internal';
 import { useShared } from './shared';
+import { createRendererState } from './state';
 
 const { preloadAudioBlocking } = createAudioMisc();
 
@@ -45,7 +42,6 @@ const createRenderer = ({
 	showAudioSettings = true,
 }: CreateSolidRendererOptions = {}) => {
 	const emitter = createEmitter<EmitterEventsMap>();
-
 	const $rendererState = createRendererState<RendererStoreExtension>({
 		screens: {},
 		mainmenu: [],
@@ -61,32 +57,36 @@ const createRenderer = ({
 		) {
 			const { characterAssetSizes } = options;
 			const { root, setRoot } = createRootSetter(() => renderer.getContext(options.mainContextKey));
-
 			const audio = createAudio(options.storageData);
-
 			const cleanup: Record<string, (() => void) | undefined> = {};
 
 			const renderer = {
 				getContext: getContextCached((name) => {
 					const $contextState = useContextState(name);
+					let previousBackground: string | undefined;
 
-					{
-						/**
-						 * Makes saves loading better by preloading images
-						 */
-						const unsub = $contextState.listen((state, prev) => {
-							if (state.background.background !== prev.background.background) {
-								renderer.misc.preloadImage(state.background.background);
-							}
-						});
+					const dispose = createRoot((dispose) => {
+						createEffect(
+							() => $contextState.background.background,
+							(background) => {
+								if (background !== previousBackground) {
+									renderer.misc.preloadImage(background);
+								}
 
-						const handler = cleanup[name];
+								previousBackground = background;
+							},
+							{ defer: true },
+						);
 
-						cleanup[name] = () => {
-							handler?.();
-							unsub();
-						};
-					}
+						return dispose;
+					});
+
+					const handler = cleanup[name];
+
+					cleanup[name] = () => {
+						handler?.();
+						dispose();
+					};
 
 					const context: Context = {
 						id: name,
@@ -119,7 +119,6 @@ const createRenderer = ({
 									if (!shouldRender) return;
 
 									const stored = this.emotions[emotion];
-
 									const assetSize = characterAssetSizes[character];
 									const images = stored.map((image) => `url(${JSON.stringify(image.src)})`).reverse();
 
@@ -136,30 +135,27 @@ const createRenderer = ({
 
 										element.style.setProperty('width', sizes.naturalWidth + 'px');
 										element.style.setProperty('height', sizes.naturalHeight + 'px');
-
 										element.style.setProperty('--background-image', images.join(', '));
 									});
 								},
 								append(className, style) {
-									clearTimeout($contextState.get().characters[character]?.hideTimeoutId);
+									clearTimeout($contextState.characters[character]?.hideTimeoutId);
 
-									$contextState.mutate((s) => s.characters[character]!, { style, visible: true });
+									$contextState.mutate(
+										(state) => state.characters[character],
+										(previous: any) => ({
+											...previous,
+											style,
+											visible: true,
+										}),
+									);
 
 									const { element } = chars[character];
 
-									/**
-									 * Remove className directly
-									 */
 									element.className = '';
 
 									if (className) {
-										/**
-										 * Trigger reflow
-										 */
 										void element.offsetHeight;
-										/**
-										 * Set className directly
-										 */
 										element.className = className;
 									}
 								},
@@ -167,20 +163,15 @@ const createRenderer = ({
 									return new Promise((resolve) => {
 										const hide = () => {
 											$contextState.mutate(
-												(s) => s.characters[character]!,
-												(prev) => {
-													return {
-														...prev,
-														visible: false,
-													};
-												},
+												(state) => state.characters[character],
+												(previous: any) => ({
+													...previous,
+													visible: false,
+												}),
 											);
 										};
 
 										if (restoring) {
-											/**
-											 * Ignore remove animations, because it is not shown anyway
-											 */
 											hide();
 											resolve();
 
@@ -192,22 +183,17 @@ const createRenderer = ({
 											resolve();
 										}, duration);
 
-										/**
-										 * Set className directly
-										 */
 										if (className) {
 											chars[character].element.className = className as string;
 										}
 
 										$contextState.mutate(
-											(s) => s.characters[character]!,
-											(prev) => {
-												return {
-													...prev,
-													style: style,
-													hideTimeoutId: timeoutId,
-												};
-											},
+											(state) => state.characters[character],
+											(previous: any) => ({
+												...previous,
+												style,
+												hideTimeoutId: timeoutId,
+											}),
 										);
 									});
 								},
@@ -235,10 +221,8 @@ const createRenderer = ({
 							handleChoiceAction($contextState, label, choices, resolve);
 						},
 						clear(keep, keepCharacters, keepAudio, resolve) {
-							handleClearAction($rendererState, $contextState, options, context, keep, keepCharacters);
-
+							handleClearAction($rendererState, $contextState, keep, keepCharacters);
 							audio.clear(keepAudio);
-
 							resolve();
 						},
 						input(label, onInput, setup, resolve) {
@@ -264,24 +248,24 @@ const createRenderer = ({
 
 						meta: {
 							get restoring() {
-								return $contextState.get().meta.restoring;
+								return $contextState.meta.restoring;
 							},
 							set restoring(value) {
-								$contextState.mutate((s) => s.meta.restoring, value);
+								$contextState.setKey('meta', (previous) => ({ ...previous, restoring: value }));
 							},
 
 							get preview() {
-								return $contextState.get().meta.preview;
+								return $contextState.meta.preview;
 							},
 							set preview(value) {
-								$contextState.mutate((s) => s.meta.preview, value);
+								$contextState.setKey('meta', (previous) => ({ ...previous, preview: value }));
 							},
 
 							get goingBack() {
-								return $contextState.get().meta.goingBack;
+								return $contextState.meta.goingBack;
 							},
 							set goingBack(value) {
-								$contextState.mutate((s) => s.meta.goingBack, value);
+								$contextState.setKey('meta', (previous) => ({ ...previous, goingBack: value }));
 							},
 						},
 					};
@@ -291,46 +275,37 @@ const createRenderer = ({
 				removeContext(name) {
 					removeContext(name);
 					removeContextState(name);
-
 					cleanup[name]?.();
 					cleanup[name] = noop;
 				},
 				ui: {
 					showScreen(name) {
-						$rendererState.mutate((s) => s.screen, name);
+						$rendererState.setKey('screen', name);
 					},
 					getScreen() {
-						return $rendererState.get().screen;
+						return $rendererState.screen;
 					},
 					showLoading() {
-						$rendererState.mutate((s) => s.loadingShown, true);
+						$rendererState.setKey('loadingShown', true);
 					},
 					hideLoading() {
-						$rendererState.mutate((s) => s.loadingShown, false);
+						$rendererState.setKey('loadingShown', false);
 					},
 					showExitPrompt() {
-						$rendererState.mutate((s) => s.exitPromptShown, true);
+						$rendererState.setKey('exitPromptShown', true);
 					},
 					start: createStartFunction(() => {
 						const Root = createRootComponent({
 							setRoot,
-
 							renderer,
-
 							fullscreen,
 							emitter,
-
 							controls,
-
 							showAudioSettings,
-
 							rendererContext: renderer.getContext(options.mainContextKey),
-
 							coreOptions: options,
-
 							$rendererState,
 							$contextState: useContextState(options.mainContextKey),
-
 							audio,
 						});
 
@@ -358,16 +333,10 @@ const createRenderer = ({
 			return renderer;
 		},
 		registerScreen(name: string, screen: StateScreen) {
-			$rendererState.mutate(
-				(s) => s.screens[name],
-				() => screen,
-			);
+			$rendererState.setKey('screens', (previous) => ({ ...previous, [name]: screen }));
 		},
 		registerMainmenuItem(fn: StateMainmenuItem) {
-			$rendererState.mutate(
-				(s) => s.mainmenu,
-				(mainmenu) => [...mainmenu, fn],
-			);
+			$rendererState.setKey('mainmenu', (previous) => [...previous, fn]);
 		},
 	};
 };

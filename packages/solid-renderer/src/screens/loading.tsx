@@ -6,12 +6,7 @@ interface LoadingProps {
 
 const Loading: VoidComponent<LoadingProps> = (props) => {
 	return (
-		<div
-			class="loading"
-			classList={{
-				overlay: props.overlay,
-			}}
-		>
+		<div class={['loading', { overlay: props.overlay }]}>
 			<div class="loading__animation">
 				<div />
 				<div />

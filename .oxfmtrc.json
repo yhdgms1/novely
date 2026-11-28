@@ -11,6 +11,15 @@
 	"bracketSpacing": true,
 	"bracketSameLine": false,
 	"singleQuote": true,
+	"endOfLine": "crlf",
+	"overrides": [
+		{
+			"files": ["packages/create-novely/index.cjs"],
+			"options": {
+				"endOfLine": "lf"
+			}
+		}
+	],
 	"jsxBracketSameLine": false,
 	"ignorePatterns": []
 }

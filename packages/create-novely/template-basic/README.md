@@ -1,4 +1,4 @@
-# Novely + SolidJS
+# Novely + SolidJS 2.0
 
 ## Getting Started
 

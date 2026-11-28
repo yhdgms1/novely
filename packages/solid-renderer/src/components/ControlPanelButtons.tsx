@@ -1,4 +1,4 @@
-import type { Accessor, Setter, VoidComponent } from 'solid-js';
+import type { Setter, VoidComponent } from 'solid-js';
 
 import { useData } from '$context';
 import { Show } from 'solid-js';
@@ -10,7 +10,7 @@ type ControlPanelButtonsProps = {
 
 	openDialogOverview: () => void;
 
-	auto: Accessor<boolean>;
+	auto: boolean;
 	setAuto: Setter<boolean>;
 };
 
@@ -56,16 +56,13 @@ const ControlPanelButtons: VoidComponent<ControlPanelButtonsProps> = (props) => 
 				role="menuitem"
 				type="button"
 				class="button control-panel__button control-panel__button--auto-mode"
-				title={data.t(props.auto() ? 'Stop' : 'Auto')}
+				title={data.t(props.auto ? 'Stop' : 'Auto')}
 				onClick={() => {
 					props.setAuto((prev) => !prev);
 				}}
 			>
-				<span class="control-panel__button__content">{data.t(props.auto() ? 'Stop' : 'Auto')}</span>
-				<Icon
-					class="control-panel__button__icon"
-					icon={props.auto() ? '#novely-stop-icon' : '#novely-play-icon'}
-				/>
+				<span class="control-panel__button__content">{data.t(props.auto ? 'Stop' : 'Auto')}</span>
+				<Icon class="control-panel__button__icon" icon={props.auto ? '#novely-stop-icon' : '#novely-play-icon'} />
 			</button>
 			<button
 				role="menuitem"

@@ -2,9 +2,11 @@ import { readFile } from 'fs/promises';
 import { test } from 'uvu';
 import * as assert from 'uvu/assert';
 
-import { parse, print, transform, traverse } from '../dist/index.js';
+import { parse, print, transform, traverse } from '../dist/index.mjs';
 
-const input = await readFile('./tests/input.nvl', 'utf8');
+const readFixture = async (path) => (await readFile(path, 'utf8')).replace(/\r\n/g, '\n');
+
+const input = await readFixture('./tests/input.nvl');
 
 test('parses', () => {
 	assert.equal(parse(`start`), [
@@ -19,13 +21,13 @@ test('parses', () => {
 });
 
 test('transforms', () => {
-	assert.equal(transform(parse(`start`)), `($values1) => ({start:[],})`);
+	assert.equal(transform(parse(`start`)), `($actions, $values1) => ({start:[],})`);
 });
 
 // console.log(transform(parse(input)));
 
 test('with works', async () => {
-	const code = transform(parse(await readFile('./tests/with.nvl', 'utf8')), {
+	const code = transform(parse(await readFixture('./tests/with.nvl')), {
 		useWith: true,
 	});
 
@@ -48,7 +50,7 @@ test('print', () => {
 });
 
 test('traverse', async () => {
-	const ast = parse(await readFile('./tests/ru.nvl', 'utf8'));
+	const ast = parse(await readFixture('./tests/ru.nvl'));
 
 	traverse(ast, (node) => {
 		if (node.type === 'Action' && node.name === 'dialog') {

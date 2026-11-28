@@ -1,5 +1,6 @@
 import type { TypewriterSpeed } from '@novely/core';
-import type { JSX, VoidComponent } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import type { VoidComponent } from 'solid-js';
 
 import { Range, Select } from '$components';
 import { useData } from '$context';

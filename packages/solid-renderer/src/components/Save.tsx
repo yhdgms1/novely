@@ -1,19 +1,15 @@
 import { useData } from '$context';
 import { Game } from '$screens';
-import { capitalize, createRetrieved, getDocumentStyles, createImage, once } from '$utils';
+import { capitalize, createImage, createRetrieved, getDocumentStyles, once } from '$utils';
 import type { Save as NovelySave } from '@novely/core';
+import { Portal } from '@solidjs/web';
 import type { VoidComponent } from 'solid-js';
 import { Show, createEffect, createSignal, onCleanup, untrack } from 'solid-js';
-import { Portal } from 'solid-js/web';
-import { Transition } from 'solid-transition-group';
+import { Transition } from '../Transition';
 import { removeContextState, useContextState } from '../context-state';
 import { removeShared, useShared } from '../shared';
 
-/**
- * When year changes page reload will be needed to render correctly but no one will notice
- */
-const CURRENT_DATE = new Date();
-const CURRENT_YEAR = CURRENT_DATE.getFullYear();
+const CURRENT_YEAR = new Date().getFullYear();
 
 const stylesheet = createRetrieved(getDocumentStyles);
 const style = createRetrieved(() => {
@@ -27,10 +23,8 @@ const style = createRetrieved(() => {
 interface SaveProps {
 	save: NovelySave;
 	language: string;
-
 	observed: boolean;
 	overlayShown: boolean;
-
 	onPreviewDone: () => void;
 }
 
@@ -38,28 +32,28 @@ const Save: VoidComponent<SaveProps> = (props) => {
 	const { t, options, getContext, storageData, storageDataUpdate, removeContext } = useData();
 	const [iframe, setIframe] = createSignal<HTMLIFrameElement>();
 	const [iframeLoaded, setIframeLoaded] = createSignal(false);
-	const [previewStarted, setPreviewStarted] = createSignal(false);
 
-	let previewDoneTimeoutId: number;
-
-	const previewDone = once(() => {
-		/**
-		 * 150-ms delay is for situation when background is loaded but not everything done yet
-		 */
-		previewDoneTimeoutId = setTimeout(() => {
-			untrack(props.onPreviewDone);
-		}, 150);
-	});
-
-	const [timestamp, type] = props.save[2];
+	const save = createRetrieved(() => props.save);
+	const [timestamp, type] = save()[2];
 	const date = new Date(timestamp);
-
-	const KEY = `save-${timestamp}-${type}`;
-
-	const $contextState = useContextState(KEY);
-	const context = getContext(KEY);
-
+	const key = `save-${timestamp}-${type}`;
+	const $contextState = useContextState(key);
+	const context = getContext(key);
 	const year = date.getFullYear();
+
+	let previewStarted = false;
+	let onPreviewDone: () => void = () => {};
+	let previewTimeoutId: ReturnType<typeof setTimeout> | undefined;
+	let previewDoneTimeoutId: ReturnType<typeof setTimeout> | undefined;
+
+	let previewDoneCalled = false;
+
+	const previewDone = (done: () => void) => {
+		if (previewDoneCalled) return;
+
+		previewDoneCalled = true;
+		previewDoneTimeoutId = setTimeout(done, 150);
+	};
 
 	const stringDate = () =>
 		capitalize(
@@ -73,15 +67,15 @@ const Save: VoidComponent<SaveProps> = (props) => {
 			}),
 		);
 
-	const stringType = t(type === 'auto' ? 'Automatic' : 'Manual');
+	const stringType = () => t(type === 'auto' ? 'Automatic' : 'Manual');
 
 	const cleanup = once(() => {
 		try {
 			options.clearCustomActionsAtContext(context);
-			removeContextState(KEY);
-			removeContext(KEY);
-			options.removeContext(KEY);
-			removeShared(KEY);
+			removeContextState(key);
+			removeContext(key);
+			options.removeContext(key);
+			removeShared(key);
 		} catch (error) {
 			console.error(error);
 		}
@@ -89,91 +83,95 @@ const Save: VoidComponent<SaveProps> = (props) => {
 
 	const loadSave = () => {
 		cleanup();
-		options.set(props.save);
+		options.set(save());
 	};
 
-	const removeSave = (date: number) => {
-		storageDataUpdate((prev) => {
-			prev.saves = untrack(storageData).saves.filter((save) => save[2][0] !== date);
+	const removeSave = (dateToRemove: number) => {
+		storageDataUpdate((previous) => {
+			previous.saves = untrack(storageData).saves.filter((storedSave) => storedSave[2][0] !== dateToRemove);
 
-			return prev;
+			return previous;
 		});
 	};
 
 	const onIframeLoaded = () => {
-		const { contentDocument } = iframe()!;
+		const iframeElement = iframe();
+		const contentDocument = iframeElement?.contentDocument;
 
 		if (!contentDocument) return;
 
-		/**
-		 * - Set black background
-		 * - Lower font size so because of `rem` everything will get smaller
-		 * - Disable pointer events so it looks static
-		 * - Stop animations
-		 */
 		contentDocument.head.insertAdjacentHTML(
 			'beforeend',
 			`<style>:root { font-size: 30%; background: black; cursor: pointer; } * { pointer-events: none; } *, *::before, *::after { animation-play-state: paused !important; animation-fill-mode: forwards !important; animation-direction: reverse !important; }</style>`,
 		);
 
-		/**
-		 * Copy styles from main window into an iframe
-		 */
 		const styleClone = contentDocument.importNode(style(), true);
 
 		contentDocument.head.appendChild(styleClone);
-
 		context.root = contentDocument.body;
-
 		setIframeLoaded(true);
 	};
 
-	createEffect(async () => {
-		const ready = props.observed && iframeLoaded() && !previewStarted();
+	createEffect(
+		() => props.onPreviewDone,
+		(callback) => {
+			onPreviewDone = callback;
+		},
+	);
 
-		if (!ready) return;
+	createEffect(
+		() => [props.observed, iframeLoaded(), save()] as const,
+		([observed, loaded, currentSave]) => {
+			if (!observed || !loaded || previewStarted) return;
 
-		setPreviewStarted(true);
+			previewStarted = true;
+			let cancelled = false;
+			const done = onPreviewDone;
 
-		/**
-		 * Will not wait more than one second, that's already enough
-		 */
-		setTimeout(() => {
-			previewDone();
-		}, 1000);
+			previewTimeoutId = setTimeout(() => {
+				if (!cancelled) previewDone(done);
+			}, 1000);
 
-		try {
-			const { assets } = await options.preview(props.save, KEY);
+			const runPreview = async () => {
+				try {
+					const { assets } = await options.preview(currentSave, key);
 
-			/**
-			 * Less promises
-			 */
-			if (assets.length === 0) {
-				return previewDone();
-			}
+					if (cancelled) return;
 
-			/**
-			 * No reason to limit parallel execution. But it can be done.
-			 */
-			const promises = assets.map(async (asset) => {
-				const type = await options.getResourseType(asset);
+					if (assets.length === 0) {
+						previewDone(done);
 
-				if (type === 'image') {
-					await createImage(asset);
+						return;
+					}
+
+					const promises = assets.map(async (asset) => {
+						const assetType = await options.getResourseType(asset);
+
+						if (assetType === 'image') {
+							await createImage(asset);
+						}
+					});
+
+					await Promise.allSettled(promises);
+
+					if (!cancelled) previewDone(done);
+				} catch {
+					if (!cancelled) previewDone(done);
 				}
-			});
+			};
 
-			await Promise.allSettled(promises);
+			void runPreview();
 
-			previewDone();
-		} catch {
-			previewDone();
-		}
-	});
-
-	onCleanup(cleanup);
+			return () => {
+				cancelled = true;
+				clearTimeout(previewTimeoutId);
+			};
+		},
+	);
 
 	onCleanup(() => {
+		cleanup();
+		clearTimeout(previewTimeoutId);
 		clearTimeout(previewDoneTimeoutId);
 	});
 
@@ -186,14 +184,10 @@ const Save: VoidComponent<SaveProps> = (props) => {
 				aria-label={t('LoadASaveFrom') + ' ' + stringDate()}
 				onClick={loadSave}
 				onKeyDown={(event) => {
-					if (event.code === 'Enter') {
-						loadSave();
-					}
+					if (event.code === 'Enter') loadSave();
 				}}
 				onKeyUp={(event) => {
-					if (event.code === 'Space') {
-						loadSave();
-					}
+					if (event.code === 'Space') loadSave();
 				}}
 			>
 				<Transition name="saves__list-item__overlay">
@@ -204,14 +198,12 @@ const Save: VoidComponent<SaveProps> = (props) => {
 
 				<Show when={props.observed} fallback={<div class="saves__list-item__iframe" />}>
 					<iframe
-						loading={undefined /** "lazy" is broken on Firefox Mobile as of now (06.05.2024) */}
+						loading={undefined}
 						tabindex="-1"
 						class="saves__list-item__iframe"
-						ref={setIframe}
+						ref={(element) => setIframe(element)}
 						src="about:blank"
-						onLoad={() => {
-							onIframeLoaded();
-						}}
+						onLoad={onIframeLoaded}
 					/>
 
 					<Show when={iframeLoaded()}>
@@ -220,7 +212,7 @@ const Save: VoidComponent<SaveProps> = (props) => {
 								controls="outside"
 								$contextState={$contextState}
 								context={context}
-								store={useShared(KEY)}
+								store={useShared(key)}
 								isPreview={true}
 							/>
 						</Portal>
@@ -229,9 +221,8 @@ const Save: VoidComponent<SaveProps> = (props) => {
 			</div>
 
 			<div class="saves__list-item__description">
-				{/** There in information about date in remove and load aria-labels */}
-				<div aria-hidden={true}>{stringDate()}</div>
-				<div>{stringType}</div>
+				<div aria-hidden="true">{stringDate()}</div>
+				<div>{stringType()}</div>
 			</div>
 
 			<button

@@ -27,14 +27,16 @@ const DialogName: VoidComponent<DialogNameProps> = (props) => {
 			{props.name || <>&#8197;</>}
 
 			<Show when={props.mood}>
-				{(mood) => (
-					<>
-						&nbsp;
-						<span class="action-dialog-mood-separator">&#10022;</span>
-						&nbsp;
-						{mood()}
-					</>
-				)}
+				{(mood) => {
+					return (
+						<>
+							&nbsp;
+							<span class="action-dialog-mood-separator">&#10022;</span>
+							&nbsp;
+							{mood()}
+						</>
+					);
+				}}
 			</Show>
 		</div>
 	);

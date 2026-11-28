@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { blue, red, reset } from 'kolorist';
 import prompts from 'prompts';
+import { resolveWorkspaceDependencies } from './template';
 
 async function main() {
 	let cancelled = false;
@@ -50,7 +51,7 @@ async function main() {
 
 	copyDir(path.resolve(root, `./template-${template}`), directory);
 	editFile(path.join(directory, 'package.json'), (content) => {
-		const parsed = JSON.parse(content);
+		const parsed = JSON.parse(resolveWorkspaceDependencies(content));
 
 		parsed.name = toValidPackageName(directory);
 

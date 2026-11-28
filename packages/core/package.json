@@ -1,6 +1,6 @@
 {
 	"name": "@novely/core",
-	"version": "0.55.0",
+	"version": "0.56.0",
 	"description": "Novely - powerful visual novel engine for creating interactive stories and games with branching narratives and rich multimedia content",
 	"keywords": [
 		"engine",

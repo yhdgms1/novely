@@ -1,5 +1,5 @@
-import { createShared } from '@novely/renderer-toolkit';
 import type { SolidRendererStore } from './types';
+import { createShared } from './internal';
 
 const { useShared, removeShared } = createShared<SolidRendererStore>(() => {
 	return {

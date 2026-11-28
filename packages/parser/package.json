@@ -1,6 +1,6 @@
 {
 	"name": "@novely/parser",
-	"version": "0.7.0",
+	"version": "0.8.0",
 	"description": "Novely Story Format Parser",
 	"keywords": [
 		"novely"

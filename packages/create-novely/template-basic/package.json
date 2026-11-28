@@ -8,12 +8,12 @@
 		"preview": "vite preview"
 	},
 	"dependencies": {
-		"@novely/core": "~0.55.0",
-		"@novely/solid-renderer": "~0.53.0",
+		"@novely/core": "workspace:*",
+		"@novely/solid-renderer": "workspace:*",
 		"modern-normalize": "~3.0.1"
 	},
 	"devDependencies": {
-		"@novely/vite-plugin-novely": "~0.8.0",
+		"@novely/vite-plugin-novely": "workspace:*",
 		"vite": "^8.0.0"
 	}
 }

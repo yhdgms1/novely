@@ -1,5 +1,5 @@
 import { defineConfig } from 'tsdown';
-import solidPlugin from 'rolldown-plugin-solid';
+import { solid } from 'rolldown-plugin-solid-compiler';
 
 export default defineConfig((options) => {
 	return {
@@ -10,9 +10,9 @@ export default defineConfig((options) => {
 		platform: 'browser',
 		dts: true,
 		watch: options.watch,
-		plugins: [solidPlugin()],
+		plugins: [solid()],
 		deps: {
-			neverBundle: ['solid-js', 'p-limit'],
+			neverBundle: ['@solidjs/web', 'solid-js', 'p-limit'],
 		},
 	};
 });

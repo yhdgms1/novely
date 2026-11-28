@@ -1,7 +1,6 @@
 import type {
 	ActionInputOnInputMeta,
 	ActionInputSetup,
-	ChoiceOnSelectFunction,
 	Context,
 	CustomActionHandle,
 	CustomHandler,
@@ -10,21 +9,16 @@ import type {
 	State,
 	Stored,
 } from '@novely/core';
-import type { DeepAtom } from '../atoms/deep-atom';
-import type { ContextState, ContextStateStore } from '../state/context-state';
-import type { RendererStateStore } from '../state/renderer-state';
-
-import { escapeHTML, noop } from '../utils';
-import { useBackground } from './background';
-import { vibrate } from './vibrate';
+import type { ContextStateStore, ReactiveStore, RendererStateStore } from './state';
+import { escapeHTML, useBackground, vibrate } from './internal';
 
 const allEmpty = (target: object | string | number | null | undefined) => {
 	if (typeof target === 'string') {
-		return target == '';
+		return target === '';
 	}
 
 	if (typeof target === 'number') {
-		return target == 0;
+		return target === 0;
 	}
 
 	if (!target) {
@@ -49,30 +43,27 @@ const allEmpty = (target: object | string | number | null | undefined) => {
 };
 
 const handleBackgroundAction = (
-	$contextState: DeepAtom<ContextStateStore<Record<PropertyKey, unknown>>>,
+	contextState: ReactiveStore<ContextStateStore<Record<never, never>>>,
 	background: Record<string, string>,
 ) => {
-	$contextState.get().background.clear?.();
+	contextState.background.clear?.();
 
 	const { dispose } = useBackground(background, (value) => {
-		$contextState.mutate((s) => s.background.background, value);
+		contextState.setKey('background', (previous) => ({ ...previous, background: value }));
 	});
 
-	$contextState.mutate(
-		(s) => s.background.clear!,
-		() => dispose,
-	);
+	contextState.setKey('background', (previous) => ({ ...previous, clear: dispose }));
 };
 
 const handleDialogAction = (
-	$contextState: DeepAtom<ContextStateStore<Record<PropertyKey, unknown>>>,
+	contextState: ReactiveStore<ContextStateStore<Record<never, never>>>,
 	content: string,
 	name: string,
 	character: string | undefined,
 	emotion: string | undefined,
 	resolve: () => void,
 ) => {
-	$contextState.mutate((s) => s.dialog, {
+	contextState.setKey('dialog', {
 		content,
 		name,
 		miniature: {
@@ -85,7 +76,7 @@ const handleDialogAction = (
 };
 
 const handleChoiceAction = (
-	$contextState: DeepAtom<ContextStateStore<Record<PropertyKey, unknown>>>,
+	contextState: ReactiveStore<ContextStateStore<Record<never, never>>>,
 	label: string,
 	choices: [
 		name: string,
@@ -96,39 +87,37 @@ const handleChoiceAction = (
 	][],
 	resolve: (selected: number) => void,
 ) => {
-	$contextState.mutate((s) => s.choice, { choices, label, resolve, visible: true });
+	contextState.setKey('choice', { choices, label, resolve, visible: true });
 };
 
 const handleClearAction = (
-	$rendererState: DeepAtom<RendererStateStore<Record<PropertyKey, unknown>>>,
-	$contextState: DeepAtom<ContextStateStore<Record<PropertyKey, unknown>>>,
-	options: RendererInit<any, any>,
-	context: Context,
+	rendererState: ReactiveStore<RendererStateStore<Record<never, never>>>,
+	contextState: ReactiveStore<ContextStateStore<Record<never, never>>>,
 	keep: Set<keyof DefaultActionProxy>,
 	keepCharacters: Set<string>,
 ) => {
-	$rendererState.mutate((s) => s.exitPromptShown, false);
+	rendererState.setKey('exitPromptShown', false);
 
 	if (!keep.has('showBackground')) {
-		$contextState.mutate((s) => s.background.background, '#000');
+		contextState.setKey('background', (previous) => ({ ...previous, background: '#000' }));
 	}
 
 	if (!keep.has('choice')) {
-		$contextState.mutate((s) => s.choice, {
+		contextState.setKey('choice', {
 			choices: [],
 			visible: false,
 			label: '',
 		});
 	}
 
-	const inputCleanup = $contextState.get().input.cleanup;
+	const inputCleanup = contextState.input.cleanup;
 
 	if (inputCleanup) {
 		inputCleanup();
 	}
 
 	if (!keep.has('input')) {
-		$contextState.mutate((s) => s.input, {
+		contextState.setKey('input', {
 			element: null,
 			label: '',
 			visible: false,
@@ -137,7 +126,7 @@ const handleClearAction = (
 	}
 
 	if (!keep.has('dialog')) {
-		$contextState.mutate((s) => s.dialog, {
+		contextState.setKey('dialog', {
 			visible: false,
 			content: '',
 			name: '',
@@ -146,12 +135,12 @@ const handleClearAction = (
 	}
 
 	if (!keep.has('text')) {
-		$contextState.mutate((s) => s.text, { content: '' });
+		contextState.setKey('text', { content: '' });
 	}
 
-	for (const character of Object.keys($contextState.get().characters)) {
+	for (const character of Object.keys(contextState.characters)) {
 		if (!keepCharacters.has(character)) {
-			$contextState.mutate((s) => s.characters[character]!, {
+			contextState.mutate((state) => state.characters[character], {
 				style: undefined,
 				visible: false,
 			});
@@ -160,45 +149,46 @@ const handleClearAction = (
 };
 
 /**
- * You must return value returned by this function
+ * You must return the value returned by this function.
  */
 const handleCustomAction = (
-	$contextState: DeepAtom<ContextStateStore<Record<PropertyKey, unknown>>>,
+	contextState: ReactiveStore<ContextStateStore<Record<never, never>>>,
 	fn: CustomHandler<string, State>,
 ): CustomActionHandle => {
-	if (!$contextState.get().custom[fn.key]) {
-		$contextState.mutate((s) => s.custom[fn.key]!, {
-			fn,
-			node: null,
-		});
+	if (!contextState.custom[fn.key]) {
+		contextState.setKey('custom', (previous) => ({
+			...previous,
+			[fn.key]: {
+				fn,
+				node: null,
+			},
+		}));
 	}
 
 	return {
 		setMountElement(node) {
-			$contextState.mutate(
-				(s) => s.custom[fn.key]!,
-				(state) => {
-					return {
-						...state,
-						node,
-					};
-				},
+			contextState.mutate(
+				(state) => state.custom[fn.key],
+				(previous: any) => ({
+					...previous,
+					node,
+				}),
 			);
 		},
 		remove() {
-			$contextState.mutate((s) => s.custom[fn.key], undefined);
+			contextState.mutate((state) => state.custom[fn.key], undefined);
 		},
 	};
 };
 
 const handleClearBlockingActions = (
-	$contextState: DeepAtom<ContextStateStore<Record<PropertyKey, unknown>>>,
+	contextState: ReactiveStore<ContextStateStore<Record<never, never>>>,
 	preserve?: 'choice' | 'dialog' | 'input' | 'text' | undefined,
 ) => {
-	const current = $contextState.get();
+	const current = contextState.get();
 
 	if (preserve !== 'choice' && !allEmpty(current.choice)) {
-		$contextState.mutate((s) => s.choice, {
+		contextState.setKey('choice', {
 			choices: [],
 			visible: false,
 			label: '',
@@ -206,7 +196,7 @@ const handleClearBlockingActions = (
 	}
 
 	if (preserve !== 'input' && !allEmpty(current.input)) {
-		$contextState.mutate((s) => s.input, {
+		contextState.setKey('input', {
 			element: null,
 			label: '',
 			visible: false,
@@ -215,11 +205,11 @@ const handleClearBlockingActions = (
 	}
 
 	if (preserve !== 'text' && !allEmpty(current.text)) {
-		$contextState.mutate((s) => s.text, { content: '' });
+		contextState.setKey('text', { content: '' });
 	}
 
 	if (preserve !== 'dialog' && !allEmpty(current.dialog)) {
-		$contextState.mutate((s) => s.dialog, {
+		contextState.setKey('dialog', {
 			visible: false,
 			content: '',
 			name: '',
@@ -229,15 +219,15 @@ const handleClearBlockingActions = (
 };
 
 const handleTextAction = (
-	$contextState: DeepAtom<ContextStateStore<Record<PropertyKey, unknown>>>,
+	contextState: ReactiveStore<ContextStateStore<Record<never, never>>>,
 	content: string,
 	resolve: () => void,
 ) => {
-	$contextState.mutate((s) => s.text, { content, resolve });
+	contextState.setKey('text', { content, resolve });
 };
 
 const handleInputAction = (
-	$contextState: DeepAtom<ContextStateStore<Record<PropertyKey, unknown>>>,
+	contextState: ReactiveStore<ContextStateStore<Record<never, never>>>,
 	options: RendererInit<any, any>,
 	context: Context,
 	label: string,
@@ -246,21 +236,23 @@ const handleInputAction = (
 	resolve: () => void,
 ) => {
 	const error = (value: string) => {
-		$contextState.mutate((s) => s.input.error, value);
+		contextState.setKey('input', (previous) => ({ ...previous, error: value }));
 	};
 
-	const onInputHandler = (event: InputEvent & { currentTarget: HTMLInputElement }) => {
+	const onInputHandler = (event: Event) => {
+		const inputEvent = event as InputEvent & { currentTarget: HTMLInputElement };
 		let value: string | undefined;
 
 		onInput({
 			lang: options.storageData.get().meta[0],
-			input,
-			event,
+			input: inputEvent.currentTarget,
+			event: inputEvent,
 			error,
 			state: options.getStateFunction(context.id),
 			get value() {
-				if (value) return value;
-				return (value = escapeHTML(input.value));
+				if (value !== undefined) return value;
+
+				return (value = escapeHTML(inputEvent.currentTarget.value));
 			},
 		});
 	};
@@ -273,25 +265,28 @@ const handleInputAction = (
 	input.setAttribute('required', 'true');
 	input.setAttribute('autocomplete', 'off');
 
-	// @ts-expect-error Type is actually correct
-	!context.meta.preview && input.addEventListener('input', onInputHandler);
+	if (!context.meta.preview) {
+		input.addEventListener('input', onInputHandler);
+	}
 
-	$contextState.mutate((s) => s.input, {
+	const setupCleanup = setup(input);
+
+	contextState.setKey('input', {
 		element: input,
 		label,
 		error: '',
 		visible: true,
-		cleanup: setup(input) || noop,
+		cleanup: () => {
+			input.removeEventListener('input', onInputHandler);
+			setupCleanup?.();
+		},
 		resolve,
 	});
 
-	/**
-	 * Initially run the fake input event to handle errors & etc
-	 */
-	!context.meta.preview && input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+	if (!context.meta.preview) {
+		input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+	}
 };
-
-const handleVibrateAction = vibrate;
 
 export {
 	handleBackgroundAction,
@@ -302,5 +297,5 @@ export {
 	handleClearBlockingActions,
 	handleTextAction,
 	handleInputAction,
-	handleVibrateAction,
+	vibrate as handleVibrateAction,
 };

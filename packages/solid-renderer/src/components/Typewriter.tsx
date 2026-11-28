@@ -1,5 +1,5 @@
 import type { VoidComponent } from 'solid-js';
-import { createEffect, createMemo, createSignal, onCleanup, untrack } from 'solid-js';
+import { createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
 import { TEXT_SPEED_MAP } from '../constants';
 import { useData } from '$context';
 
@@ -141,6 +141,8 @@ const Writer = class Writer {
 		if (this.current >= this.segments.length) {
 			this.endedCallback();
 			this.completed = true;
+
+			return;
 		}
 
 		const element = this.segments[this.current];
@@ -246,70 +248,73 @@ const createTypewriter = ({ ignore, onComplete, resolve }: CreateTypewriterOptio
 		const duration = createMemo(() => data.storageData().meta[1]);
 		const paused = createMemo(() => data.coreData().paused || !data.coreData().focused);
 
+		let currentSpeed: keyof typeof TEXT_SPEED_MAP | undefined;
+
 		const getDurationFunction = () => {
-			return TEXT_SPEED_MAP[untrack(duration)];
+			return TEXT_SPEED_MAP[currentSpeed ?? 'Medium']();
 		};
 
 		let node!: HTMLSpanElement;
 
-		createEffect(() => {
-			const text = props.content;
+		createEffect(
+			() => duration(),
+			(speed) => {
+				currentSpeed = speed;
+				typewriter?.setDurationFunction(getDurationFunction);
+			},
+		);
 
-			typewriter?.destroy();
+		createEffect(
+			() => [props.content, ignore()] as const,
+			([text, shouldIgnore]) => {
+				typewriter?.destroy();
+				typewriter = undefined;
 
-			setState('idle');
+				setState('idle');
 
-			if (!text) return;
-			if (!node) return;
+				if (!text || !node) return;
 
-			if (untrack(ignore)) {
-				node.innerHTML = text;
+				if (shouldIgnore) {
+					node.innerHTML = text;
+					setState('done');
 
-				setState('done');
+					return;
+				}
 
-				return;
-			}
+				setState('processing');
 
-			setState('processing');
-
-			typewriter = new Writer(node, text, getDurationFunction(), () => {
-				setState('done');
-				untrack(() => {
+				typewriter = new Writer(node, text, getDurationFunction, () => {
+					setState('done');
 					onComplete(PRM.matches, click);
 				});
-			});
 
-			typewriter.play();
-		});
+				typewriter.play();
+			},
+		);
 
-		createEffect(() => {
-			duration();
+		createEffect(
+			() => paused(),
+			(isPaused) => {
+				if (!typewriter || typewriter.completed) return;
 
-			typewriter?.setDurationFunction(getDurationFunction());
-		});
-
-		createEffect(() => {
-			paused();
-
-			if (!typewriter) return;
-			if (typewriter.completed) return;
-
-			if (paused()) {
-				typewriter.pause();
-			} else {
-				typewriter.resume();
-			}
-		});
+				if (isPaused) {
+					typewriter.pause();
+				} else {
+					typewriter.resume();
+				}
+			},
+		);
 
 		onCleanup(() => {
-			setState('idle');
-
 			typewriter?.destroy();
+			typewriter = undefined;
 		});
 
 		return (
 			<span
-				ref={node}
+				ref={(element) => {
+					node = element;
+				}}
 				title={state() === 'idle' ? undefined : data.t(state() === 'processing' ? 'CompleteText' : 'GoForward')}
 			/>
 		);

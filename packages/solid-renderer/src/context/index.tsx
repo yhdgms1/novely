@@ -1,5 +1,5 @@
 import { useMedia } from '$hooks';
-import { from } from '$utils';
+import { signalFromStored } from '$utils';
 import type {
 	BaseTranslationStrings,
 	Context,
@@ -9,15 +9,15 @@ import type {
 	StorageData,
 	Stored,
 } from '@novely/core';
-import type { DeepAtom, RendererStateStore } from '@novely/renderer-toolkit';
-import type { Accessor, FlowComponent } from 'solid-js';
+import type { Accessor, ParentComponent } from 'solid-js';
 import { Show, createContext, useContext } from 'solid-js';
+import type { createAudio } from '../audio';
 import type { Emitter } from '../emitter';
+import type { ReactiveStore, RendererStateStore } from '../state';
 import type { EmitterEventsMap, RendererStoreExtension } from '../types';
-import type { createAudio } from '@novely/renderer-toolkit';
 
 type DataContext = {
-	$rendererState: DeepAtom<RendererStateStore<RendererStoreExtension>>;
+	$rendererState: ReactiveStore<RendererStateStore<RendererStoreExtension>>;
 
 	storageData: Accessor<StorageData>;
 	storageDataUpdate: (fn: (prev: StorageData) => StorageData) => void;
@@ -45,7 +45,7 @@ type DataContext = {
 const Context = createContext<DataContext>();
 
 type ProviderProps = {
-	$rendererState: DeepAtom<RendererStateStore<RendererStoreExtension>>;
+	$rendererState: ReactiveStore<RendererStateStore<RendererStoreExtension>>;
 
 	storageData: Stored<StorageData>;
 	coreData: Stored<CoreData>;
@@ -61,47 +61,39 @@ type ProviderProps = {
 	audio: ReturnType<typeof createAudio>;
 };
 
-const Provider: FlowComponent<ProviderProps> = (props) => {
-	const storageData = from(props.storageData) as Accessor<StorageData>;
-	const coreData = from(props.coreData) as Accessor<CoreData>;
+const Provider: ParentComponent<ProviderProps> = (props) => {
+	const storageData = signalFromStored(props.storageData);
+	const coreData = signalFromStored(props.coreData);
 
 	const value: DataContext = {
 		$rendererState: props.$rendererState,
-
-		storageData: storageData,
+		storageData,
 		storageDataUpdate: props.storageData.update,
-
-		coreData: coreData,
+		coreData,
 		coreDataUpdate: props.coreData.update,
-
 		options: props.options,
 		renderer: props.renderer,
-
 		t(key: BaseTranslationStrings | (string & Record<never, never>)) {
 			return props.options.t(key as BaseTranslationStrings, storageData().meta[0]);
 		},
-
 		emitter: props.emitter,
-
 		media: {
 			hyperWide: useMedia('(max-aspect-ratio: 0.26)'),
 		},
-
 		getContext: props.getContext,
 		removeContext: props.removeContext,
-
 		audio: props.audio,
 	};
 
 	return (
-		<Context.Provider value={value}>
+		<Context value={value}>
 			<Show when={storageData()}>{props.children}</Show>
-		</Context.Provider>
+		</Context>
 	);
 };
 
 const useData = () => {
-	return useContext(Context)!;
+	return useContext(Context);
 };
 
 export { Provider, useData };

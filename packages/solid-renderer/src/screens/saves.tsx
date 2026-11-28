@@ -1,7 +1,7 @@
 import { Save } from '$components';
 import { useData } from '$context';
 import type { VoidComponent } from 'solid-js';
-import { For, Show, createSignal, onCleanup, onMount } from 'solid-js';
+import { For, Show, createSignal, onSettled } from 'solid-js';
 
 const Saves: VoidComponent = () => {
 	const { t, storageData, $rendererState } = useData();
@@ -28,7 +28,7 @@ const Saves: VoidComponent = () => {
 
 	const processed = new Set<Element>();
 
-	onMount(() => {
+	onSettled(() => {
 		const listElement = list();
 
 		if (!listElement) return;
@@ -77,16 +77,12 @@ const Saves: VoidComponent = () => {
 		listElement.childNodes.forEach((childNode) => {
 			if (childNode instanceof HTMLElement) {
 				observer.observe(childNode);
-
-				onCleanup(() => {
-					observer.unobserve(childNode);
-				});
 			}
 		});
 
-		onCleanup(() => {
+		return () => {
 			observer.disconnect();
-		});
+		};
 	});
 
 	const isOverlayShown = (timestamp: number) => {

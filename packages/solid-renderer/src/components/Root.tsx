@@ -1,37 +1,26 @@
 import { Provider } from '$context';
 import { CustomScreen, Game, Loading, MainMenu, Saves, Settings } from '$screens';
-import { from } from '$utils';
-import type { Renderer, RendererInit } from '@novely/core';
-import type { Context } from '@novely/core';
-import type { DeepAtom, RendererStateStore } from '@novely/renderer-toolkit';
+import type { Context, Renderer, RendererInit } from '@novely/core';
 import type { Component } from 'solid-js';
 import { Match, Show, Switch, createEffect } from 'solid-js';
+import type { createAudio } from '../audio';
 import type { IContextState } from '../context-state';
 import type { Emitter } from '../emitter';
 import { useShared } from '../shared';
+import type { ReactiveStore, RendererStateStore } from '../state';
 import type { EmitterEventsMap, RendererStoreExtension } from '../types';
-import { destructure } from '@solid-primitives/destructure';
-import type { createAudio } from '@novely/renderer-toolkit';
 
 type CreateRootComponentOpts = {
 	setRoot: (root: HTMLDivElement) => void;
-
 	renderer: Renderer;
-
 	fullscreen: boolean;
 	emitter: Emitter<EmitterEventsMap>;
-
 	controls: 'inside' | 'outside';
-
 	showAudioSettings: boolean;
-
 	rendererContext: Context;
-
 	coreOptions: RendererInit<any, any>;
-
 	$contextState: IContextState;
-	$rendererState: DeepAtom<RendererStateStore<RendererStoreExtension>>;
-
+	$rendererState: ReactiveStore<RendererStateStore<RendererStoreExtension>>;
 	audio: ReturnType<typeof createAudio>;
 };
 
@@ -49,28 +38,22 @@ const createRootComponent = ({
 	audio,
 }: CreateRootComponentOpts) => {
 	const Root: Component = () => {
-		const { screen, loadingShown } = destructure(from($rendererState));
+		const screen = () => $rendererState.screen;
 
-		createEffect(() => {
-			const currentScreen = screen()!;
-
-			if (fullscreen && document.fullscreenEnabled) {
-				/**
-				 * Will not work when initial screen is set to `game` because user interaction is required
-				 */
-				if (currentScreen === 'game' && !document.fullscreenElement) {
-					document.documentElement.requestFullscreen().catch(() => {});
-
-					/**
-					 * When mainmenu is opened, then exit fullscreen
-					 */
-				} else if (currentScreen === 'mainmenu' && document.fullscreenElement && 'exitFullscreen' in document) {
-					document.exitFullscreen().catch(() => {});
+		createEffect(
+			() => screen(),
+			(currentScreen) => {
+				if (fullscreen && document.fullscreenEnabled) {
+					if (currentScreen === 'game' && !document.fullscreenElement) {
+						document.documentElement.requestFullscreen().catch(() => {});
+					} else if (currentScreen === 'mainmenu' && document.fullscreenElement && 'exitFullscreen' in document) {
+						document.exitFullscreen().catch(() => {});
+					}
 				}
-			}
 
-			emitter.emit('screen:change', currentScreen);
-		});
+				emitter.emit('screen:change', currentScreen);
+			},
+		);
 
 		return (
 			<div class="root" ref={setRoot}>
@@ -88,9 +71,9 @@ const createRootComponent = ({
 					<Switch>
 						<Match when={screen() === 'game'}>
 							<Game
-								$contextState={/* @once */ $contextState}
-								context={/* @once */ rendererContext}
-								controls={/* @once */ controls}
+								$contextState={$contextState}
+								context={rendererContext}
+								controls={controls}
 								store={useShared(coreOptions.mainContextKey)}
 							/>
 						</Match>
@@ -105,7 +88,7 @@ const createRootComponent = ({
 						</Match>
 					</Switch>
 
-					<Show when={loadingShown()}>
+					<Show when={$rendererState.loadingShown}>
 						<Loading overlay />
 					</Show>
 

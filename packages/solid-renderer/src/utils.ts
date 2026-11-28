@@ -1,6 +1,5 @@
 import type { Stored } from '@novely/core';
-import type { Atom } from '@novely/renderer-toolkit';
-import { batch, createSignal, onCleanup, untrack } from 'solid-js';
+import { createSignal, onCleanup, untrack } from 'solid-js';
 
 const capitalize = (str: string) => {
 	return str[0].toUpperCase() + str.slice(1);
@@ -122,10 +121,8 @@ const simple = <T extends unknown[], R>(fn: (...args: T) => R) => {
 	return (...args: T) => {
 		let result!: R;
 
-		batch(() => {
-			untrack(() => {
-				result = fn(...args);
-			});
+		untrack(() => {
+			result = fn(...args);
 		});
 
 		return result;
@@ -176,16 +173,14 @@ const createRetrieved = <T>(fn: () => T) => {
 };
 
 /**
- * Like solid-js's from, but has initial value
+ * Bridges a core Stored into a Solid signal for the owner lifetime.
  */
-const from = <T>(producer: Atom<T> | Stored<T>) => {
-	const [s, set] = createSignal(producer.get(), {
-		equals: false,
-	});
+const signalFromStored = <T>(stored: Stored<T>) => {
+	const [value, setValue] = createSignal(stored.get() as Exclude<T, Function>, { ownedWrite: true });
 
-	onCleanup(producer.subscribe(set));
+	onCleanup(stored.subscribe(setValue));
 
-	return s;
+	return value;
 };
 
 const removeTagsFromHTML = (html: string) => {
@@ -206,7 +201,7 @@ export {
 	simple,
 	getDocumentStyles,
 	once,
-	from,
+	signalFromStored,
 	removeTagsFromHTML,
 	createImageSync,
 	createImage,

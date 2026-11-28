@@ -4,11 +4,14 @@ export default defineConfig((options) => {
 	return {
 		entry: ['src/index.ts'],
 		sourcemap: true,
-		target: 'es2024',
-		format: ['esm'],
-		minify: false,
-		dts: true,
-		clean: false,
+		target: ['node14'],
+		format: ['cjs'],
+		clean: true,
+		minify: true,
+		dts: options.dts,
 		watch: options.watch,
+		deps: {
+			neverBundle: [/kolorist|prompts/gm],
+		},
 	};
 });

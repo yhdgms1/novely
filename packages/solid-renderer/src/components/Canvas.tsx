@@ -1,71 +1,61 @@
-import type { JSX, VoidComponent } from 'solid-js';
-import { createEffect, createMemo, createSignal, onCleanup, onMount, splitProps, untrack } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import type { VoidComponent } from 'solid-js';
+import { createEffect, createMemo, createSignal, omit, onSettled, untrack } from 'solid-js';
 import { throttle } from 'es-toolkit/function';
 
 type NativeCanvasProps = JSX.CanvasHTMLAttributes<HTMLCanvasElement>;
 type CanvasProps = Omit<NativeCanvasProps, 'ref'> & {
 	resize?: boolean;
 	throttle?: number;
-
-	render: (canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) => void;
+	render: (canvas: HTMLCanvasElement, context: CanvasRenderingContext2D) => void;
 };
 
 const Canvas: VoidComponent<CanvasProps> = (props) => {
-	const [local, rest] = splitProps(props, ['resize', 'throttle', 'render']);
-
+	const rest = omit(props, 'resize', 'throttle', 'render');
 	const [canvas, setCanvas] = createSignal<HTMLCanvasElement>();
-	const ctx = createMemo(() => {
-		const canvasElement = canvas();
+	const context = createMemo(() => canvas()?.getContext('2d') ?? null);
 
-		if (!canvasElement) {
-			return null;
-		}
-
-		return canvasElement.getContext('2d');
-	});
-
-	createEffect(() => {
-		const canvasElement = canvas();
-		const canvasContext = ctx();
-
-		if (canvasElement && canvasContext) {
-			try {
-				local.render(canvasElement, canvasContext);
-			} catch {}
-		}
-	});
+	createEffect(
+		() => [canvas(), context(), props.render] as const,
+		([canvasElement, canvasContext, render]) => {
+			if (canvasElement && canvasContext) {
+				try {
+					render(canvasElement, canvasContext);
+				} catch {}
+			}
+		},
+	);
 
 	const onResize = () => {
-		if (!local.resize) return;
+		if (!props.resize) return;
 
 		const canvasElement = untrack(canvas);
-		const canvasContext = untrack(ctx);
+		const canvasContext = untrack(context);
 
-		if (canvasElement) {
-			canvasElement.width = window.innerWidth * devicePixelRatio;
-			canvasElement.height = window.innerHeight * devicePixelRatio;
+		if (!canvasElement) return;
 
-			if (canvasContext) {
-				untrack(() => {
-					try {
-						local.render(canvasElement, canvasContext);
-					} catch {}
-				});
-			}
+		canvasElement.width = window.innerWidth * devicePixelRatio;
+		canvasElement.height = window.innerHeight * devicePixelRatio;
+
+		if (canvasContext) {
+			untrack(() => {
+				try {
+					props.render(canvasElement, canvasContext);
+				} catch {}
+			});
 		}
 	};
 
-	const onResizeThrottled = local.throttle ? throttle(onResize, local.throttle) : onResize;
+	const onResizeThrottled = props.throttle ? throttle(onResize, props.throttle) : onResize;
 
-	onMount(onResize);
+	onSettled(() => {
+		onResize();
+		window.addEventListener('resize', onResizeThrottled);
 
-	addEventListener('resize', onResizeThrottled);
-
-	onCleanup(() => {
-		removeEventListener('resize', onResizeThrottled);
+		return () => window.removeEventListener('resize', onResizeThrottled);
 	});
 
-	return <canvas {...rest} ref={setCanvas} />;
+	return <canvas {...rest} ref={(element) => setCanvas(element)} />;
 };
 
 export { Canvas };

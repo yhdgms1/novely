@@ -2,7 +2,7 @@ import type { CustomHandler } from '@novely/core';
 import type { Setter } from 'solid-js';
 import type { AllThis, EmotionObject, InternalShowPickerOptions } from './types';
 import { createComponent } from 'solid-js';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { getEmotionString, getSavedEmotion, once, saveEmotion } from './utils';
 import { Picker } from './components/Picker';
 

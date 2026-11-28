@@ -1,14 +1,11 @@
 import { useData } from '$context';
-import { from } from '$utils';
 import type { NovelyScreen } from '@novely/core';
-import { noop } from '@novely/renderer-toolkit';
-import type { JSX, VoidComponent } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import type { VoidComponent } from 'solid-js';
 import { Show, createEffect, createSignal } from 'solid-js';
+import { noop } from '../internal';
 
 interface CustomScreenProps {
-	/**
-	 * Name of current custom screen
-	 */
 	name: string;
 }
 
@@ -16,33 +13,28 @@ const CustomScreen: VoidComponent<CustomScreenProps> = (props) => {
 	const { $rendererState } = useData();
 	const [dom, setDOM] = createSignal<Element | JSX.Element | null>(null);
 
-	const rendererState = from($rendererState);
-
 	let unmount = noop;
 
-	createEffect(() => {
-		/**
-		 * Clear previous screen effects
-		 */
-		unmount();
+	createEffect(
+		() => $rendererState.screens[props.name],
+		(screen) => {
+			if (!screen) {
+				setDOM(null);
 
-		const screens = rendererState().screens;
+				return noop;
+			}
 
-		/**
-		 * CustomScreen is always rendered, so this check is required
-		 */
-		if (props.name in screens) {
-			const current = screens[props.name]();
+			const current = screen();
 
 			setDOM(current.mount());
 			unmount = current.unmount || noop;
 
-			return;
-		}
-
-		setDOM(null);
-		unmount = noop;
-	});
+			return () => {
+				unmount();
+				unmount = noop;
+			};
+		},
+	);
 
 	const onClick: JSX.EventHandlerUnion<HTMLDivElement, MouseEvent> = ({ target }) => {
 		if (target instanceof HTMLElement && target.dataset.novelyGoto) {

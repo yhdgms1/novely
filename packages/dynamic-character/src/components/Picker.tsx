@@ -1,6 +1,6 @@
 import type { Component, Setter } from 'solid-js';
 import type { AllThis, EmotionObject } from '../types';
-import { createSignal, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, Show } from 'solid-js';
 import { Slider } from './Slider';
 import { once } from '../utils';
 import pLimit from 'p-limit';
@@ -30,14 +30,26 @@ type PickerProps = {
 };
 
 const Picker: Component<PickerProps> = (props) => {
-	const [expanded, setExpanded] = createSignal(props.initialExpanded);
-	const [appearance, setAppearance] = createSignal(props.initialEmotion);
+	const [expanded, setExpanded] = createSignal(() => props.initialExpanded);
+	const [appearance, setAppearance] = createSignal(() => props.initialEmotion);
 
-	const initialSlideIndex = props.getInitialSlideIndex(appearance());
+	const initialSlideIndex = createMemo(() => props.getInitialSlideIndex(appearance()));
+	let changeAppearance: PickerProps['onIndexChange'];
+
+	createEffect(
+		() => props.onIndexChange,
+		(callback) => {
+			changeAppearance = callback;
+		},
+	);
+
+	const onIndexChange = (index: number, currentAppearance: EmotionObject) => {
+		changeAppearance(currentAppearance, setAppearance, index);
+	};
 
 	return (
 		<div
-			classList={{
+			class={{
 				'ndc-picker-root': true,
 				'ndc-picker-root-collapsed': !expanded(),
 			}}
@@ -55,7 +67,7 @@ const Picker: Component<PickerProps> = (props) => {
 					width="3rem"
 					height="3rem"
 					viewBox="0 0 256 256"
-					classList={{
+					class={{
 						'ndc-collapse-button-icon-collapsed': !expanded(),
 					}}
 				>
@@ -64,7 +76,7 @@ const Picker: Component<PickerProps> = (props) => {
 			</button>
 
 			<div
-				classList={{
+				class={{
 					'ndc-heading': true,
 					'ndc-heading-picker-collapsed': !expanded(),
 				}}
@@ -74,13 +86,14 @@ const Picker: Component<PickerProps> = (props) => {
 
 			<Slider
 				expanded={expanded()}
-				initialSlideIndex={initialSlideIndex}
+				appearance={appearance()}
+				initialSlideIndex={initialSlideIndex()}
 				slides={props.slides}
 				translation={props.translation}
-				onIndexChange={(index) => props.onIndexChange(appearance(), setAppearance, index)}
+				onIndexChange={onIndexChange}
 			>
 				{(variant, i) => {
-					const price = props.pricing[i()];
+					const price = () => props.pricing[i()];
 
 					const apply = once(() => {
 						props.sumbit();
@@ -89,7 +102,7 @@ const Picker: Component<PickerProps> = (props) => {
 
 					const onClick = () => {
 						limitClick(async () => {
-							if (!price || props.isBought(variant)) {
+							if (!price() || props.isBought(variant)) {
 								return apply();
 							}
 
@@ -106,12 +119,12 @@ const Picker: Component<PickerProps> = (props) => {
 							<div class="ndc-control-buttons">
 								<button type="button" class="button" onClick={onClick}>
 									<Show
-										when={price && !props.isBought(variant)}
+										when={price() && !props.isBought(variant)}
 										children={
 											<>
 												{props.translation.ui.buy}
 												&nbsp;
-												{price}
+												{price()}
 											</>
 										}
 										fallback={props.translation.ui.sumbit}

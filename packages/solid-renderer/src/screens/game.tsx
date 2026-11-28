@@ -10,54 +10,39 @@ import {
 	createTypewriter,
 } from '$components';
 import { useData } from '$context';
-import { canvasDrawImages, createImage, isCSSImage, onKey } from '$utils';
-import { from } from '$utils';
+import { canvasDrawImages, createImage, isCSSImage, onKey, signalFromStored } from '$utils';
 import type { Context } from '@novely/core';
-import { destructure } from '@solid-primitives/destructure';
 import type { VoidComponent } from 'solid-js';
-import { For, Index, Show, createEffect, createMemo, createSignal, createUniqueId, untrack } from 'solid-js';
+import { For, Show, createEffect, createMemo, createSignal, createUniqueId, markRaw, untrack } from 'solid-js';
+import { Transition } from '../Transition';
 import type { IContextState } from '../context-state';
 import type { SolidRendererStore } from '../renderer';
-import { Transition } from 'solid-transition-group';
 
 type GameProps = {
 	context: Context;
-
 	$contextState: IContextState;
-
 	store: SolidRendererStore;
-
 	controls: 'inside' | 'outside';
-
 	isPreview?: boolean;
 	className?: string;
 };
 
 const Game: VoidComponent<GameProps> = (props) => {
 	const data = useData();
-	const { audio } = data;
+	const audio = data.audio;
 
-	const {
-		text,
-		dialog,
-		characters,
-		choice,
-		input,
-		background,
-		custom,
-		images,
-		dialogOverviewShown,
-		mood,
-		loading,
-	} = destructure(from(props.$contextState));
-
-	const rendererState = from(data.$rendererState);
-	const exitPromptShown = () => rendererState().exitPromptShown;
-
-	/**
-	 * Can be destructured because these are passed without getters
-	 */
-	const { store, context, controls } = props;
+	const text = () => props.$contextState.text;
+	const dialog = () => props.$contextState.dialog;
+	const characters = () => props.$contextState.characters;
+	const choice = () => props.$contextState.choice;
+	const input = () => props.$contextState.input;
+	const background = () => props.$contextState.background;
+	const custom = () => props.$contextState.custom;
+	const images = () => props.$contextState.images;
+	const dialogOverviewShown = () => props.$contextState.dialogOverviewShown;
+	const mood = () => props.$contextState.mood;
+	const loading = () => props.$contextState.loading;
+	const exitPromptShown = () => data.$rendererState.exitPromptShown;
 
 	const [auto, setAuto] = createSignal(false);
 
@@ -70,27 +55,21 @@ const Game: VoidComponent<GameProps> = (props) => {
 		resolve?.();
 	};
 
-	const customs = () => {
-		return Object.values(custom());
-	};
+	const customs = () => Object.values(custom());
 
 	const TextWriter = createTypewriter({
 		resolve() {
 			text().resolve?.();
 		},
-		ignore: () => {
-			return context.meta.goingBack || Boolean(props.isPreview);
+		ignore() {
+			return props.context.meta.goingBack || Boolean(props.isPreview);
 		},
-		onComplete: (prm, click) => {
+		onComplete(reducedMotion, click) {
 			if (!auto()) return;
 
-			if (prm) {
-				// When (prefers-reduced-motion: reduce) content will be set immidiately
-				// That's why we will just disable auto mode
+			if (reducedMotion) {
 				setAuto(false);
 			} else {
-				// Otherwise we will just simulate the click
-				// todo: there should be a delay before going next
 				click();
 			}
 		},
@@ -100,13 +79,13 @@ const Game: VoidComponent<GameProps> = (props) => {
 		resolve() {
 			dialog().resolve?.();
 		},
-		ignore: () => {
-			return context.meta.goingBack || Boolean(props.isPreview);
+		ignore() {
+			return props.context.meta.goingBack || Boolean(props.isPreview);
 		},
-		onComplete: (prm, click) => {
+		onComplete(reducedMotion, click) {
 			if (!auto()) return;
 
-			if (prm) {
+			if (reducedMotion) {
 				setAuto(false);
 			} else {
 				click();
@@ -117,49 +96,46 @@ const Game: VoidComponent<GameProps> = (props) => {
 	const controlPanelMenuID = createUniqueId();
 	const [controlPanelMenuExpanded, setControlPanelMenuExpanded] = createSignal(false);
 
-	/**
-	 * Close if open when switching
-	 */
-	createEffect(() => {
-		if (!data.media.hyperWide()) {
-			setControlPanelMenuExpanded(false);
-		}
-	});
+	createEffect(
+		() => data.media.hyperWide(),
+		(hyperWide) => {
+			if (!hyperWide) {
+				setControlPanelMenuExpanded(false);
+			}
+		},
+	);
 
 	const charactersCount = createMemo(() => {
-		return Object.values(characters()).reduce((acc, c) => {
-			if (c && c.visible) {
-				return acc + 1;
-			}
-
-			return acc;
+		return Object.values(characters()).reduce((count, character) => {
+			return character?.visible ? count + 1 : count;
 		}, 0);
 	});
 
-	const [bg, setBg] = createSignal(background().background);
+	const [bg, setBg] = createSignal('');
 
-	createEffect(() => {
-		const currentBackground = background().background;
+	createEffect(
+		() => background().background,
+		(currentBackground) => {
+			let cancelled = false;
 
-		if (isCSSImage(currentBackground)) {
-			createImage(currentBackground).then(() => {
-				if (currentBackground === background().background) {
-					setBg(`url(${JSON.stringify(currentBackground)})`);
-				}
-			});
-		} else {
-			setBg(background().background);
-		}
-	});
+			if (isCSSImage(currentBackground)) {
+				createImage(currentBackground).then(() => {
+					if (!cancelled) {
+						setBg(`url(${JSON.stringify(currentBackground)})`);
+					}
+				});
+			} else {
+				setBg(currentBackground);
+			}
+
+			return () => {
+				cancelled = true;
+			};
+		},
+	);
 
 	return (
-		<div
-			class={props.className}
-			classList={{
-				game: true,
-				preview: props.isPreview,
-			}}
-		>
+		<div class={[props.className, 'game', { preview: props.isPreview }]}>
 			<div
 				class="background"
 				style={{
@@ -176,28 +152,30 @@ const Game: VoidComponent<GameProps> = (props) => {
 				}}
 			>
 				<For each={Object.entries(characters())}>
-					{([character, data]) => (
-						<Show when={data && data.visible}>
-							<Character character={character} characters={store.characters} />
+					{([character, characterState]) => (
+						<Show when={characterState && characterState.visible}>
+							<Character character={character} characters={props.store.characters} />
 						</Show>
 					)}
 				</For>
 			</div>
 
 			<div
-				class="action-dialog"
-				classList={{
-					'action-dialog--visible': dialog().visible,
-					'action-dialog--hidden': !dialog().visible,
-				}}
+				class={[
+					'action-dialog',
+					{
+						'action-dialog--visible': dialog().visible,
+						'action-dialog--hidden': !dialog().visible,
+					},
+				]}
 			>
 				<DialogName character={dialog().miniature.character} name={dialog().name} mood={mood()} />
 				<div
 					class="action-dialog-container"
 					data-no-person={!(dialog().miniature.character && dialog().miniature.emotion)}
-					aria-disabled={!dialog().content}
+					aria-disabled={!dialog().content ? 'true' : 'false'}
 					role="button"
-					tabIndex={0}
+					tabindex={0}
 					onClick={DialogWriter.click}
 					onKeyPress={onKey(DialogWriter.click, 'Enter')}
 					onKeyDown={onKey(DialogWriter.click, ' ')}
@@ -206,43 +184,36 @@ const Game: VoidComponent<GameProps> = (props) => {
 						<div class="action-dialog-person">
 							<Show when={dialog().miniature.emotion} keyed>
 								{(emotion) => {
-									const character = dialog().miniature.character;
+									const portrait = createMemo(() => {
+										const character = dialog().miniature.character;
 
-									/**
-									 * Если персонажа нет
-									 */
-									if (!character) return null;
+										if (!character) return null;
 
-									/**
-									 * Если эмоция ещё не загружена - загрузим её
-									 */
-									if (!store.characters[character] || !store.characters[character].emotions[emotion]) {
-										context.character(character).emotion(emotion, false);
-									}
+										if (
+											!props.store.characters[character] ||
+											!props.store.characters[character].emotions[emotion]
+										) {
+											props.context.character(character).emotion(emotion, false);
+										}
 
-									const image = store.characters[character].emotions[emotion];
+										const image = props.store.characters[character].emotions[emotion];
 
-									/**
-									 * Если элемент - картинка, не будем выполнять лишнюю отрисовку на `canvas`
-									 */
-									if ('src' in image) return image;
+										if ('src' in image) return image;
 
-									const canvas = document.createElement('canvas');
+										const canvas = document.createElement('canvas');
 
-									canvasDrawImages(canvas, undefined, Object.values(image));
+										canvasDrawImages(canvas, undefined, Object.values(image));
 
-									return canvas;
+										return canvas;
+									});
+
+									return <>{portrait()}</>;
 								}}
 							</Show>
 						</div>
 					</Show>
 
-					<div
-						classList={{
-							'action-dialog-content': true,
-							'action-dialog-content--disable-shadow': props.isPreview,
-						}}
-					>
+					<div class={['action-dialog-content', { 'action-dialog-content--disable-shadow': props.isPreview }]}>
 						<DialogWriter.Typewriter content={dialog().content} />
 					</div>
 				</div>
@@ -251,53 +222,53 @@ const Game: VoidComponent<GameProps> = (props) => {
 			<Modal
 				class="choice-dialog"
 				isModal={false}
-				// `inert` is used to make modal not get focus when opened in preview mode
 				inert={props.isPreview}
 				isOpen={() => choice().visible}
 				trapFocus={() => !props.isPreview && !exitPromptShown()}
 			>
-				<span class="dialog-label" data-used={Boolean(choice().label)} aria-hidden={!choice().label}>
+				<span
+					class="dialog-label"
+					data-used={Boolean(choice().label)}
+					aria-hidden={!choice().label ? 'true' : 'false'}
+				>
 					{choice().label || <>&#8197;</>}
 				</span>
 
 				<div class="choice-dialog__choices">
 					<For each={choice().choices}>
-						{([text, active$, visible$, onSelect, image], i) => {
-							const active = from(active$);
-							const visible = from(visible$);
-
+						{([choiceText, activeStored, visibleStored, onSelect, image], index) => {
+							const active = signalFromStored(activeStored);
+							const visible = signalFromStored(visibleStored);
 							const disabled = () => !active();
-							const index = i();
 
 							return (
 								<Show when={visible()}>
 									<button
 										type="button"
 										class="button choice-dialog__choice"
-										aria-disabled={disabled()}
+										aria-disabled={disabled() ? 'true' : 'false'}
 										onClick={() => {
 											onSelect();
 
 											if (disabled()) return;
 
-											choice().resolve?.(index);
+											choice().resolve?.(index());
 										}}
 									>
-										<span>{text}</span>
+										<span>{choiceText}</span>
 
 										<Show when={image !== ''}>
 											<Canvas
 												class="choice-dialog__choice-image"
 												resize={false}
-												render={async (canvas, ctx) => {
-													const img = await createImage(image);
+												render={async (canvas, context) => {
+													const loadedImage = await createImage(image);
 
-													if (!img) return;
+													if (!loadedImage) return;
 
-													canvas.width = img.width;
-													canvas.height = img.height;
-
-													ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+													canvas.width = loadedImage.width;
+													canvas.height = loadedImage.height;
+													context.drawImage(loadedImage, 0, 0, canvas.width, canvas.height);
 												}}
 											/>
 										</Show>
@@ -312,7 +283,6 @@ const Game: VoidComponent<GameProps> = (props) => {
 			<Modal
 				class="input-dialog"
 				isModal={false}
-				// `inert` is used to make modal not get focus when opened in preview mode
 				inert={props.isPreview}
 				isOpen={() => input().visible}
 				trapFocus={() => !props.isPreview && !exitPromptShown()}
@@ -331,7 +301,7 @@ const Game: VoidComponent<GameProps> = (props) => {
 					type="submit"
 					class="button dialog-input__button"
 					onClick={onInputButtonClick}
-					aria-disabled={Boolean(input().error)}
+					aria-disabled={input().error ? 'true' : 'false'}
 				>
 					{data.t('Sumbit')}
 				</button>
@@ -369,17 +339,14 @@ const Game: VoidComponent<GameProps> = (props) => {
 			</Modal>
 
 			<div data-custom={true}>
-				<For each={customs()}>{(value) => value!.node}</For>
+				<For each={customs()}>{(value) => <>{value!.node}</>}</For>
 			</div>
 
 			<div
-				class="action-text"
-				classList={{
-					'action-text--shown': Boolean(text().content),
-				}}
-				aria-disabled={!text().content}
+				class={['action-text', { 'action-text--shown': Boolean(text().content) }]}
+				aria-disabled={!text().content ? 'true' : 'false'}
 				role="button"
-				tabIndex={0}
+				tabindex={0}
 				onClick={TextWriter.click}
 				onKeyPress={onKey(TextWriter.click, 'Enter')}
 				onKeyDown={onKey(TextWriter.click, ' ')}
@@ -396,9 +363,9 @@ const Game: VoidComponent<GameProps> = (props) => {
 								class="button control-panel__button"
 								title={data.t('OpenMenu')}
 								aria-controls={controlPanelMenuID}
-								aria-expanded={controlPanelMenuExpanded()}
+								aria-expanded={controlPanelMenuExpanded() ? 'true' : 'false'}
 								onClick={() => {
-									setControlPanelMenuExpanded((prev) => !prev);
+									setControlPanelMenuExpanded((previous) => !previous);
 								}}
 							>
 								<Icon icon="#novely-list-icon" />
@@ -416,19 +383,19 @@ const Game: VoidComponent<GameProps> = (props) => {
 					<div
 						role="menubar"
 						id={controlPanelMenuID}
-						class="control-panel-container"
-						classList={{
-							'control-panel-container--center': controls === 'inside',
-							'control-panel-container--wide-closed': data.media.hyperWide() && !controlPanelMenuExpanded(),
-							'control-panel-container--wide-open': data.media.hyperWide() && controlPanelMenuExpanded(),
-						}}
-						ref={(element) => {
-							clickOutside(element, () => {
-								if (untrack(data.media.hyperWide) && untrack(controlPanelMenuExpanded)) {
-									setControlPanelMenuExpanded(false);
-								}
-							});
-						}}
+						class={[
+							'control-panel-container',
+							{
+								'control-panel-container--center': props.controls === 'inside',
+								'control-panel-container--wide-closed': data.media.hyperWide() && !controlPanelMenuExpanded(),
+								'control-panel-container--wide-open': data.media.hyperWide() && controlPanelMenuExpanded(),
+							},
+						]}
+						ref={clickOutside(() => {
+							if (untrack(data.media.hyperWide) && untrack(controlPanelMenuExpanded)) {
+								setControlPanelMenuExpanded(false);
+							}
+						})}
 					>
 						<ControlPanelButtons
 							openSettings={() => {
@@ -440,7 +407,7 @@ const Game: VoidComponent<GameProps> = (props) => {
 							openDialogOverview={() => {
 								props.$contextState.setKey('dialogOverviewShown', true);
 							}}
-							auto={auto}
+							auto={auto()}
 							setAuto={setAuto}
 						/>
 					</div>
@@ -448,53 +415,79 @@ const Game: VoidComponent<GameProps> = (props) => {
 			</Show>
 
 			<div class="action-image">
-				<Index each={images()}>
-					{(image) => (
-						<Transition
-							onEnter={(el, done) => {
-								const classesIn = image().classesIn;
+				<For each={images()} keyed={false}>
+					{(image) => {
+						const transitionState: {
+							classesIn?: string[];
+							classesOut?: string[];
+							onIn?: () => void;
+							onOut?: () => void;
+						} = {};
 
-								const onCompleted = () => {
-									done();
-									image().onIn();
-								};
+						createEffect(
+							() => {
+								const current = image();
 
-								if (!classesIn || classesIn.length === 0) {
-									return onCompleted();
-								}
+								return [
+									current.classesIn ? markRaw([...current.classesIn]) : undefined,
+									current.classesOut ? markRaw([...current.classesOut]) : undefined,
+									current.onIn,
+									current.onOut,
+								] as const;
+							},
+							([classesIn, classesOut, onIn, onOut]) => {
+								transitionState.classesIn = classesIn;
+								transitionState.classesOut = classesOut;
+								transitionState.onIn = onIn;
+								transitionState.onOut = onOut;
+							},
+						);
 
-								el.classList.add(...classesIn);
-								el.addEventListener('animationend', onCompleted, { once: true });
-							}}
-							onExit={(el, done) => {
-								const classesOut = image().classesOut;
+						return (
+							<Transition
+								onEnter={(element, done) => {
+									const classesIn = transitionState.classesIn;
 
-								const onCompleted = () => {
-									done();
-									image().onOut();
-								};
+									const onCompleted = () => {
+										done();
+										transitionState.onIn?.();
+									};
 
-								if (!classesOut || classesOut.length === 0) {
-									return onCompleted();
-								}
+									if (!classesIn || classesIn.length === 0) return onCompleted();
 
-								el.classList.add(...classesOut);
-								el.addEventListener('animationend', onCompleted, { once: true });
-							}}
-						>
-							<Show when={image().visible}>
-								<div class="action-image__image-container">{image().image}</div>
-							</Show>
-						</Transition>
-					)}
-				</Index>
+									element.classList.add(...classesIn);
+									element.addEventListener('animationend', onCompleted, { once: true });
+								}}
+								onExit={(element, done) => {
+									const classesOut = transitionState.classesOut;
+
+									const onCompleted = () => {
+										done();
+										transitionState.onOut?.();
+									};
+
+									if (!classesOut || classesOut.length === 0) return onCompleted();
+
+									element.classList.add(...classesOut);
+									element.addEventListener('animationend', onCompleted, { once: true });
+								}}
+							>
+								<Show when={image().visible}>
+									<div class="action-image__image-container">{image().image}</div>
+								</Show>
+							</Transition>
+						);
+					}}
+				</For>
 			</div>
 
 			<DialogOverview
-				context={context}
+				context={props.context}
 				audio={audio}
 				shown={Boolean(!props.isPreview && dialogOverviewShown())}
-				close={() => props.$contextState.setKey('dialogOverviewShown', false)}
+				close={() => {
+					props.$contextState.setKey('dialogOverviewShown', false);
+				}}
 			/>
 
 			<Show when={loading()}>
