@@ -7,7 +7,7 @@ export default defineConfig((options) => {
 		target: 'es2024',
 		minify: true,
 		dts: options.dts,
-		clean: false,
+		clean: true,
 		watch: options.watch,
 	};
 });

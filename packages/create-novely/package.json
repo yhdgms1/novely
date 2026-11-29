@@ -1,6 +1,6 @@
 {
 	"name": "create-novely",
-	"version": "0.15.0",
+	"version": "0.16.0",
 	"keywords": [
 		"novel",
 		"novely"
@@ -42,7 +42,7 @@
 	},
 	"devDependencies": {
 		"@types/prompts": "^2.4.9",
-		"tsdown": "^0.21.4",
-		"typescript": "^5.9.3"
+		"tsdown": "^0.23.7",
+		"typescript": "^7.0.2"
 	}
 }

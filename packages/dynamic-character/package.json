@@ -1,6 +1,6 @@
 {
 	"name": "@novely/dynamic-character",
-	"version": "0.7.0",
+	"version": "0.8.0",
 	"keywords": [
 		"novely"
 	],
@@ -36,18 +36,18 @@
 	"dependencies": {
 		"@novely/core": "workspace:*",
 		"@solidjs/web": "~2.0.4",
-		"p-limit": "^6.2.0",
+		"p-limit": "^7.3.3",
 		"solid-js": "~2.0.4"
 	},
 	"devDependencies": {
-		"@tsdown/css": "^0.21.4",
+		"@tsdown/css": "^0.23.7",
 		"rolldown-plugin-solid-compiler": "^1.0.0",
-		"tsdown": "^0.21.4",
-		"typescript": "^5.9.3"
+		"tsdown": "^0.23.7",
+		"typescript": "^7.0.2"
 	},
 	"peerDependencies": {
 		"@novely/core": "*",
-		"@solidjs/web": "^2.0.0",
-		"solid-js": "^2.0.0"
+		"@solidjs/web": "^2.0.4",
+		"solid-js": "^2.0.4"
 	}
 }

@@ -1,6 +1,6 @@
 {
 	"name": "@novely/core",
-	"version": "0.56.0",
+	"version": "0.57.0",
 	"description": "Novely - powerful visual novel engine for creating interactive stories and games with branching narratives and rich multimedia content",
 	"keywords": [
 		"engine",
@@ -48,14 +48,14 @@
 	},
 	"dependencies": {
 		"dequal": "^2.0.3",
-		"es-toolkit": "^1.39.5",
+		"es-toolkit": "^1.53.2",
 		"esm-env": "^1.2.2",
 		"klona": "^2.0.6",
-		"p-limit": "^6.2.0"
+		"p-limit": "^7.3.3"
 	},
 	"devDependencies": {
-		"tsdown": "^0.21.4",
-		"typescript": "^5.9.3"
+		"tsdown": "^0.23.7",
+		"typescript": "^7.0.2"
 	},
 	"cdn": "./dist/index.mjs"
 }

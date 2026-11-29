@@ -113,7 +113,9 @@ const novely = <
 	type $VirtualActions = VirtualActions<$Characters, $Language, $State>;
 
 	// All action functions
-	type Actions = $Actions & $ActionProxy & $VirtualActions;
+	type Actions = (string extends keyof $Actions ? Record<never, never> : $Actions) &
+		$ActionProxy &
+		$VirtualActions;
 
 	const languages = Object.keys(translation) as $Language[];
 

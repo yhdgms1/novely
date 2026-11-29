@@ -55,7 +55,7 @@ const Game: VoidComponent<GameProps> = (props) => {
 		resolve?.();
 	};
 
-	const customs = () => Object.values(custom());
+	const customs = () => Object.values(custom()).filter((value) => value !== undefined);
 
 	const TextWriter = createTypewriter({
 		resolve() {

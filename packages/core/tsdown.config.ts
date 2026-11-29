@@ -8,7 +8,7 @@ export default defineConfig((options) => {
 		minify: false,
 		dts: true,
 		watch: options.watch,
-		clean: false,
+		clean: true,
 		deps: {
 			neverBundle: ['klona', 'dequal'],
 		},

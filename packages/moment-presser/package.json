@@ -1,6 +1,6 @@
 {
 	"name": "@novely/moment-presser",
-	"version": "0.6.0",
+	"version": "0.7.0",
 	"description": "Moment Presser Action",
 	"keywords": [
 		"novely"
@@ -47,9 +47,9 @@
 		"@novely/core": "workspace:^"
 	},
 	"devDependencies": {
-		"@tsdown/css": "^0.21.4",
-		"tsdown": "^0.21.4",
-		"typescript": "^5.9.3"
+		"@tsdown/css": "^0.23.7",
+		"tsdown": "^0.23.7",
+		"typescript": "^7.0.2"
 	},
 	"peerDependencies": {
 		"@novely/core": "*"

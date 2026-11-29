@@ -42,7 +42,10 @@ const novelyPlugin = ({ extensions = defaults.extensions, rewrites = defaults.re
 					rewrites,
 				});
 
-				return `export default ${func}`;
+				return {
+					code: `export default ${func}`,
+					moduleType: 'js',
+				};
 			}
 
 			return null;

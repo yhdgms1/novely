@@ -10,7 +10,7 @@ export default defineConfig((options) => {
 		platform: 'browser',
 		dts: true,
 		watch: options.watch,
-		clean: false,
+		clean: true,
 		plugins: [solid()],
 		deps: {
 			neverBundle: ['@solidjs/web', 'es-toolkit', 'simple-web-audio', 'solid-js'],

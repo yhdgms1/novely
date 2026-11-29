@@ -1,4 +1,4 @@
-import type { Character, Context, Lang, Renderer, RendererInit } from '@novely/core';
+import type { Character, Context, Lang, NovelyScreen, Renderer, RendererInit } from '@novely/core';
 import type {
 	CreateSolidRendererOptions,
 	CustomCharacterHandle,
@@ -272,14 +272,14 @@ const createRenderer = ({
 
 					return context;
 				}),
-				removeContext(name) {
+				removeContext(name: string) {
 					removeContext(name);
 					removeContextState(name);
 					cleanup[name]?.();
 					cleanup[name] = noop;
 				},
 				ui: {
-					showScreen(name) {
+					showScreen(name: NovelyScreen) {
 						$rendererState.setKey('screen', name);
 					},
 					getScreen() {
@@ -313,12 +313,12 @@ const createRenderer = ({
 					}),
 				},
 				misc: {
-					preloadImage: (src) => {
+					preloadImage: <T extends string>(src: T) => {
 						createImageSync(src);
 
 						return src;
 					},
-					preloadImageBlocking: async (src) => {
+					preloadImageBlocking: async (src: string) => {
 						await createImage(src);
 					},
 					preloadAudioBlocking,
@@ -328,7 +328,9 @@ const createRenderer = ({
 					hideImage,
 					setMood,
 				},
-			} satisfies Renderer;
+			};
+
+			renderer satisfies Renderer;
 
 			return renderer;
 		},

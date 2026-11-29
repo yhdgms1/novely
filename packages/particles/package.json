@@ -1,6 +1,6 @@
 {
 	"name": "@novely/particles",
-	"version": "0.12.0",
+	"version": "0.13.0",
 	"description": "Particles Action",
 	"keywords": [
 		"novely",
@@ -49,12 +49,12 @@
 	},
 	"dependencies": {
 		"@novely/core": "workspace:^",
-		"@tsparticles/engine": "~3.8.1",
-		"@tsparticles/slim": "~3.8.1"
+		"@tsparticles/engine": "~4.6.0",
+		"@tsparticles/slim": "~4.6.0"
 	},
 	"devDependencies": {
-		"tsdown": "^0.21.4",
-		"typescript": "^5.9.3"
+		"tsdown": "^0.23.7",
+		"typescript": "^7.0.2"
 	},
 	"peerDependencies": {
 		"@novely/core": "*"

@@ -9,7 +9,7 @@ export default defineConfig((options) => {
 		splitting: true,
 		dts: options.dts,
 		watch: options.watch,
-		clean: false,
+		clean: true,
 		deps: {
 			neverBundle: ['@tsparticles/engine', '@tsparticles/slim'],
 		},

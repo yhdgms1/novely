@@ -5,13 +5,6 @@ export default defineConfig({
 	plugins: [novelyPlugin()],
 	build: {
 		modulePreload: false,
-		rolldownOptions: {
-			output: {
-				manualChunks: (id) => {
-					return null;
-				},
-			},
-		},
 	},
 	server: {
 		open: true,

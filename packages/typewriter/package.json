@@ -1,6 +1,6 @@
 {
 	"name": "@novely/typewriter",
-	"version": "0.6.0",
+	"version": "0.7.0",
 	"description": "Эффект пишущей машинки",
 	"keywords": [
 		"effect",
@@ -37,7 +37,7 @@
 		"build": "tsdown --dts"
 	},
 	"devDependencies": {
-		"tsdown": "^0.21.4",
-		"typescript": "^5.9.3"
+		"tsdown": "^0.23.7",
+		"typescript": "^7.0.2"
 	}
 }

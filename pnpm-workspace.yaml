@@ -5,3 +5,5 @@ allowBuilds:
   esbuild: true
 overrides:
   'nanoid@<3.3.18': '3.3.18'
+  'diff@<5.2.2': '5.2.2'
+  'esbuild@<0.28.1': '0.28.1'
