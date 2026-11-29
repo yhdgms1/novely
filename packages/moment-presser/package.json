@@ -1,6 +1,6 @@
 {
 	"name": "@novely/moment-presser",
-	"version": "0.7.0",
+	"version": "0.8.0",
 	"description": "Moment Presser Action",
 	"keywords": [
 		"novely"
@@ -20,7 +20,8 @@
 		"url": "git+https://github.com/yhdgms1/novely.git"
 	},
 	"files": [
-		"dist/*"
+		"dist/*",
+		"locales/*"
 	],
 	"type": "module",
 	"sideEffects": false,
@@ -33,6 +34,7 @@
 			"import": "./dist/index.mjs"
 		},
 		"./style.css": "./dist/style.css",
+		"./locales/*": "./locales/*",
 		"./*": "./dist/*",
 		"./package.json": "./package.json"
 	},

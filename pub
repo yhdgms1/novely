@@ -1,6 +1,4 @@
 pnpm --filter @novely/core publish --tag dev --access public --no-git-checks
-pnpm --filter @novely/parser publish --tag dev --access public --no-git-checks
-pnpm --filter @novely/vite-plugin-novely publish --tag dev --access public --no-git-checks
 pnpm --filter @novely/typewriter publish --tag dev --access public --no-git-checks
 pnpm --filter @novely/particles publish --tag dev --access public --no-git-checks
 pnpm --filter @novely/moment-presser publish --tag dev --access public --no-git-checks

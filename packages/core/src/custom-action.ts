@@ -1,15 +1,10 @@
-import type {
-	CustomHandler,
-	CustomHandlerFunctionGetFn,
-	CustomHandlerGetResult,
-	TextContent,
-	OnForwardFn,
-} from './action';
+import type { CustomHandler, CustomHandlerFunctionGetFn, CustomHandlerGetResult, OnForwardFn } from './action';
 import type { Context, CustomActionHandle } from './renderer';
+import { isMessageRef, localize, type MessageArgs, type MessageContent, type MessageRef } from './localization';
 import type { Derived } from './store';
 import { CUSTOM_ACTION_INSTANCES_MAP, CUSTOM_ACTION_MAP } from './shared';
-import type { Data, Lang, Stack, State, StateFunction } from './types';
-import { noop } from './utilities';
+import type { Data, Lang, Stack, State, StateFunction, TextDirection } from './types';
+import { isFunction, noop } from './utilities';
 import { immutable } from './store';
 import { once } from 'es-toolkit/function';
 import type { Ticker } from './ticker';
@@ -50,17 +45,30 @@ type HandleCustomActionOptions = CustomActionHandle & {
 	 */
 	state: StateFunction<State>;
 	/**
+	 * Global persistent data
+	 */
+	data: StateFunction<Data>;
+	/**
 	 * Current Game Language
 	 */
 	lang: Lang;
+	/**
+	 * Reactive current language
+	 */
+	language: Derived<Lang>;
+	/**
+	 * Reactive text direction
+	 */
+	direction: Derived<TextDirection>;
 	/**
 	 * Function to get Stack
 	 */
 	getStack: (ctx: Context) => Stack;
 	/**
-	 * Template Replace Function
+	 * Fluent formatting
 	 */
-	templateReplace: (content: TextContent<Lang, Data>, values?: Data) => string;
+	format: (content: MessageContent, args?: MessageArgs) => string;
+	localize: (id: string, args?: MessageArgs) => MessageRef;
 	/**
 	 * Paused Store
 	 */
@@ -130,11 +138,15 @@ const handleCustomAction = (
 	fn: CustomHandler,
 	{
 		lang,
+		language,
+		direction,
 		state,
+		data: gameData,
 		setMountElement,
 		remove: renderersRemove,
 		getStack,
-		templateReplace,
+		format,
+		localize,
 		paused,
 		ticker,
 		request,
@@ -206,6 +218,29 @@ const handleCustomAction = (
 		return holder.localData;
 	};
 
+	const resolveArgs = (args?: MessageArgs): Record<string, unknown> | undefined => {
+		if (!args) return undefined;
+
+		if (isFunction(args)) {
+			return args({
+				state,
+				data: gameData(),
+				localData: data(),
+				lang,
+			});
+		}
+
+		return args;
+	};
+
+	const formatMessage = (content: MessageContent, args?: MessageArgs) => {
+		const resolvedArgs = args ?? (isMessageRef(content) ? content.args : undefined);
+
+		return format(content, resolveArgs(resolvedArgs));
+	};
+
+	const localizeMessage = (id: string, args?: MessageArgs) => localize(id, resolveArgs(args));
+
 	const remove = () => {
 		cleanInstance(instance);
 
@@ -226,13 +261,17 @@ const handleCustomAction = (
 		flags: ctx.meta,
 
 		lang,
+		language,
+		direction,
 
 		state,
-		data,
+		data: gameData,
+		localData: data,
 
 		dataAtKey: (key) => CUSTOM_ACTION_MAP.get(ctx.id + key)?.localData || null,
 
-		templateReplace,
+		format: formatMessage,
+		localize: localizeMessage,
 
 		clear,
 		remove,

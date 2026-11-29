@@ -5,6 +5,20 @@ import { useData } from '$context';
 
 const PRM = matchMedia('(prefers-reduced-motion: reduce)');
 
+const renderText = (node: HTMLElement, text: string) => {
+	node.replaceChildren();
+
+	const lines = text.split('\n');
+
+	for (let index = 0; index < lines.length; index++) {
+		if (index > 0) {
+			node.appendChild(document.createElement('br'));
+		}
+
+		node.appendChild(document.createTextNode(lines[index]));
+	}
+};
+
 const createRandomId = (() => {
 	let i = 0;
 
@@ -34,7 +48,7 @@ const Writer = class Writer {
 		this.getDuration = getDuration;
 
 		this.node = node;
-		this.node.innerHTML = input;
+		renderText(this.node, input);
 
 		this.segments = [];
 
@@ -116,7 +130,7 @@ const Writer = class Writer {
 
 		document.head.appendChild(style);
 
-		style.innerHTML = `@keyframes a${id} { from { opacity: 0; } to { opacity: 1; } } #${id} { animation: a${id} ${duration}ms linear; }`;
+		style.textContent = `@keyframes a${id} { from { opacity: 0; } to { opacity: 1; } } #${id} { animation: a${id} ${duration}ms linear; }`;
 
 		element.id = id;
 
@@ -138,35 +152,39 @@ const Writer = class Writer {
 
 	public play() {
 		if (this.completed) return;
-		if (this.current >= this.segments.length) {
-			this.endedCallback();
+
+		let element = this.segments[this.current];
+
+		while (element && !(element instanceof HTMLSpanElement)) {
+			this.current++;
+			element = this.segments[this.current];
+		}
+
+		if (!element) {
 			this.completed = true;
+			this.endedCallback();
 
 			return;
 		}
 
-		const element = this.segments[this.current];
+		const duration = this.adjustDuration(element.textContent || '', this.getDuration());
+		const animation = this.createAnimation(element, duration);
 
-		if (element instanceof HTMLSpanElement) {
-			const duration = this.adjustDuration(element.textContent || '', this.getDuration());
-			const animation = this.createAnimation(element, duration);
+		element.addEventListener(
+			'animationend',
+			() => {
+				animation.remove();
+				this.animation = null;
 
-			element.addEventListener(
-				'animationend',
-				() => {
-					animation.remove();
-					this.animation = null;
+				element.replaceWith(document.createTextNode(element.textContent || ''));
 
-					element.replaceWith(document.createTextNode(element.textContent || ''));
+				this.current++;
+				this.play();
+			},
+			{ once: true },
+		);
 
-					this.current++;
-					this.play();
-				},
-				{ once: true },
-			);
-
-			this.animation = animation;
-		}
+		this.animation = animation;
 	}
 
 	public pause() {
@@ -190,20 +208,22 @@ const Writer = class Writer {
 			this.animation = null;
 		}
 
-		this.node.innerHTML = this.input;
+		renderText(this.node, this.input);
 		this.completed = true;
 
 		this.endedCallback();
 	}
 
 	public destroy() {
+		this.completed = true;
+
 		if (this.animation) {
 			this.animation.finish();
 			this.animation.remove();
 			this.animation = null;
 		}
 
-		this.node.innerHTML = '';
+		this.node.replaceChildren();
 	}
 
 	public setDurationFunction(fn: () => number) {
@@ -275,7 +295,7 @@ const createTypewriter = ({ ignore, onComplete, resolve }: CreateTypewriterOptio
 				if (!text || !node) return;
 
 				if (shouldIgnore) {
-					node.innerHTML = text;
+					renderText(node, text);
 					setState('done');
 
 					return;
@@ -315,7 +335,11 @@ const createTypewriter = ({ ignore, onComplete, resolve }: CreateTypewriterOptio
 				ref={(element) => {
 					node = element;
 				}}
-				title={state() === 'idle' ? undefined : data.t(state() === 'processing' ? 'CompleteText' : 'GoForward')}
+				title={
+					state() === 'idle'
+						? undefined
+						: data.t(state() === 'processing' ? 'novely-core-complete-text' : 'novely-core-go-forward')
+				}
 			/>
 		);
 	};

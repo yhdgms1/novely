@@ -67,7 +67,7 @@ const Save: VoidComponent<SaveProps> = (props) => {
 			}),
 		);
 
-	const stringType = () => t(type === 'auto' ? 'Automatic' : 'Manual');
+	const stringType = () => t(type === 'auto' ? 'novely-core-automatic' : 'novely-core-manual');
 
 	const cleanup = once(() => {
 		try {
@@ -181,7 +181,7 @@ const Save: VoidComponent<SaveProps> = (props) => {
 				class="saves__list-item__load"
 				role="button"
 				tabindex="0"
-				aria-label={t('LoadASaveFrom') + ' ' + stringDate()}
+				aria-label={t('novely-core-load-save-from', { date: stringDate() })}
 				onClick={loadSave}
 				onKeyDown={(event) => {
 					if (event.code === 'Enter') loadSave();
@@ -228,10 +228,10 @@ const Save: VoidComponent<SaveProps> = (props) => {
 			<button
 				type="reset"
 				class="button saves__button-reset"
-				aria-label={t('DeleteASaveFrom') + ' ' + stringDate()}
+				aria-label={t('novely-core-delete-save-from', { date: stringDate() })}
 				onClick={[removeSave, timestamp]}
 			>
-				<span>{t('Remove')}</span>
+				<span>{t('novely-core-remove')}</span>
 			</button>
 		</li>
 	);

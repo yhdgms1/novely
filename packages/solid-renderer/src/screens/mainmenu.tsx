@@ -25,7 +25,7 @@ const MainMenu: VoidComponent = () => {
 						options.newGame();
 					}}
 				>
-					<span class="main-menu__button__text">{t('NewGame')}</span>
+					<span class="main-menu__button__text">{t('novely-core-new-game')}</span>
 					<Icon icon="#novely-file-plus-icon" />
 				</button>
 				<button
@@ -35,7 +35,7 @@ const MainMenu: VoidComponent = () => {
 						options.restore();
 					}}
 				>
-					<span class="main-menu__button__text">{t('LoadSave')}</span>
+					<span class="main-menu__button__text">{t('novely-core-load-save')}</span>
 					<Icon icon="#novely-play-game-icon" />
 				</button>
 				<button
@@ -45,7 +45,7 @@ const MainMenu: VoidComponent = () => {
 						goto('saves');
 					}}
 				>
-					<span class="main-menu__button__text">{t('Saves')}</span>
+					<span class="main-menu__button__text">{t('novely-core-saves')}</span>
 					<Icon icon="#novely-files-icon" />
 				</button>
 				<button
@@ -55,7 +55,7 @@ const MainMenu: VoidComponent = () => {
 						goto('settings');
 					}}
 				>
-					<span class="main-menu__button__text">{t('Settings')}</span>
+					<span class="main-menu__button__text">{t('novely-core-settings')}</span>
 					<Icon icon="#novely-settings-icon" />
 				</button>
 

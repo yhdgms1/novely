@@ -1,4 +1,4 @@
-import type { Character, Context, Lang, NovelyScreen, Renderer, RendererInit } from '@novely/core';
+import type { Character, Context, Lang, MessageContent, NovelyScreen, Renderer, RendererInit } from '@novely/core';
 import type {
 	CreateSolidRendererOptions,
 	CustomCharacterHandle,
@@ -214,10 +214,10 @@ const createRenderer = ({
 
 							return characterHandle;
 						},
-						dialog(content, name, character, emotion, resolve) {
+						dialog(content: MessageContent, name: MessageContent, character, emotion, resolve) {
 							handleDialogAction($contextState, content, name, character, emotion, resolve);
 						},
-						choices(label, choices, resolve) {
+						choices(label: MessageContent, choices: Parameters<Context['choices']>[1], resolve) {
 							handleChoiceAction($contextState, label, choices, resolve);
 						},
 						clear(keep, keepCharacters, keepAudio, resolve) {
@@ -225,7 +225,7 @@ const createRenderer = ({
 							audio.clear(keepAudio);
 							resolve();
 						},
-						input(label, onInput, setup, resolve) {
+						input(label: MessageContent, onInput, setup, resolve) {
 							handleInputAction($contextState, options, context, label, onInput, setup, resolve);
 						},
 						custom(fn) {
@@ -237,7 +237,7 @@ const createRenderer = ({
 						vibrate(pattern) {
 							handleVibrateAction(pattern);
 						},
-						text(content, resolve) {
+						text(content: MessageContent[], resolve) {
 							handleTextAction($contextState, content, resolve);
 						},
 						loading(shown) {

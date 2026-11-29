@@ -5,6 +5,7 @@ import type {
 	CustomActionHandle,
 	CustomHandler,
 	DefaultActionProxy,
+	MessageContent,
 	RendererInit,
 	State,
 	Stored,
@@ -57,8 +58,8 @@ const handleBackgroundAction = (
 
 const handleDialogAction = (
 	contextState: ReactiveStore<ContextStateStore<Record<never, never>>>,
-	content: string,
-	name: string,
+	content: MessageContent,
+	name: MessageContent,
 	character: string | undefined,
 	emotion: string | undefined,
 	resolve: () => void,
@@ -77,9 +78,9 @@ const handleDialogAction = (
 
 const handleChoiceAction = (
 	contextState: ReactiveStore<ContextStateStore<Record<never, never>>>,
-	label: string,
+	label: MessageContent,
 	choices: [
-		name: string,
+		name: MessageContent,
 		active: Stored<boolean>,
 		visible: Stored<boolean>,
 		onselect: () => void,
@@ -135,7 +136,7 @@ const handleClearAction = (
 	}
 
 	if (!keep.has('text')) {
-		contextState.setKey('text', { content: '' });
+		contextState.setKey('text', { content: [] });
 	}
 
 	for (const character of Object.keys(contextState.characters)) {
@@ -205,7 +206,7 @@ const handleClearBlockingActions = (
 	}
 
 	if (preserve !== 'text' && !allEmpty(current.text)) {
-		contextState.setKey('text', { content: '' });
+		contextState.setKey('text', { content: [] });
 	}
 
 	if (preserve !== 'dialog' && !allEmpty(current.dialog)) {
@@ -220,7 +221,7 @@ const handleClearBlockingActions = (
 
 const handleTextAction = (
 	contextState: ReactiveStore<ContextStateStore<Record<never, never>>>,
-	content: string,
+	content: MessageContent[],
 	resolve: () => void,
 ) => {
 	contextState.setKey('text', { content, resolve });
@@ -230,7 +231,7 @@ const handleInputAction = (
 	contextState: ReactiveStore<ContextStateStore<Record<never, never>>>,
 	options: RendererInit<any, any>,
 	context: Context,
-	label: string,
+	label: MessageContent,
 	onInput: (opts: ActionInputOnInputMeta<string, State>) => void,
 	setup: ActionInputSetup,
 	resolve: () => void,

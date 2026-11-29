@@ -1,1 +1,0 @@
-export { novelyPlugin } from './plugin';

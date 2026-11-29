@@ -1,5 +1,6 @@
+import type { MessageArgs, MessageContent } from '@novely/core';
 import type { Component, Setter } from 'solid-js';
-import type { AllThis, EmotionObject } from '../types';
+import type { EmotionObject, PickerUiMessages } from '../types';
 import { createEffect, createMemo, createSignal, Show } from 'solid-js';
 import { Slider } from './Slider';
 import { once } from '../utils';
@@ -8,7 +9,8 @@ import pLimit from 'p-limit';
 const limitClick = pLimit(1);
 
 type PickerProps = {
-	title: string;
+	title: MessageContent;
+	format: (content: MessageContent, args?: MessageArgs) => string;
 
 	initialExpanded: boolean;
 	initialEmotion: EmotionObject;
@@ -16,14 +18,14 @@ type PickerProps = {
 	slides: string[];
 	pricing: number[];
 
-	translationGroup: Record<string, string>;
-	translation: AllThis['options']['translation'][string];
+	variantMessage: (variant: string) => MessageContent;
+	ui: PickerUiMessages;
 
 	getInitialSlideIndex: (appearance: EmotionObject) => number;
 	onIndexChange: (appearance: EmotionObject, setAppearance: Setter<EmotionObject>, slide: number) => void;
 	saveEmotion: (appearance: EmotionObject) => void;
 
-	sumbit: () => void;
+	submit: () => void;
 
 	buy: (variant: string) => Promise<boolean>;
 	isBought: (variant: string) => boolean;
@@ -81,7 +83,7 @@ const Picker: Component<PickerProps> = (props) => {
 					'ndc-heading-picker-collapsed': !expanded(),
 				}}
 			>
-				{props.title}
+				{props.format(props.title)}
 			</div>
 
 			<Slider
@@ -89,14 +91,15 @@ const Picker: Component<PickerProps> = (props) => {
 				appearance={appearance()}
 				initialSlideIndex={initialSlideIndex()}
 				slides={props.slides}
-				translation={props.translation}
+				format={props.format}
+				ui={props.ui}
 				onIndexChange={onIndexChange}
 			>
 				{(variant, i) => {
 					const price = () => props.pricing[i()];
 
 					const apply = once(() => {
-						props.sumbit();
+						props.submit();
 						props.saveEmotion(appearance());
 					});
 
@@ -114,7 +117,7 @@ const Picker: Component<PickerProps> = (props) => {
 
 					return (
 						<>
-							<p class="ndc-variant-name">{props.translationGroup[variant]}</p>
+							<p class="ndc-variant-name">{props.format(props.variantMessage(variant))}</p>
 
 							<div class="ndc-control-buttons">
 								<button type="button" class="button" onClick={onClick}>
@@ -122,12 +125,12 @@ const Picker: Component<PickerProps> = (props) => {
 										when={price() && !props.isBought(variant)}
 										children={
 											<>
-												{props.translation.ui.buy}
+												{props.format(props.ui.buy)}
 												&nbsp;
 												{price()}
 											</>
 										}
-										fallback={props.translation.ui.sumbit}
+										fallback={props.format(props.ui.submit)}
 									/>
 								</button>
 							</div>

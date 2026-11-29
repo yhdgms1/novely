@@ -6,8 +6,8 @@ import type {
 	ValidAction,
 } from './action';
 import type { Character } from './character';
+import type { MessageArgs, MessageContent } from './localization';
 import type { Derived, Stored } from './store';
-import type { BaseTranslationStrings } from './translations';
 import type {
 	CharacterAssetSizes,
 	CharactersData,
@@ -58,16 +58,16 @@ type Context = {
 	character: (character: string) => CharacterHandle;
 	background: (background: Record<string, string>) => void;
 	dialog: (
-		content: string,
-		name: string,
+		content: MessageContent,
+		name: MessageContent,
 		character: string | undefined,
 		emotion: string | undefined,
 		resolve: () => void,
 	) => void;
 	choices: (
-		question: string,
+		question: MessageContent,
 		choices: [
-			name: string,
+			name: MessageContent,
 			active: Stored<boolean>,
 			visible: Stored<boolean>,
 			onselect: () => void,
@@ -76,7 +76,7 @@ type Context = {
 		resolve: (selected: number) => void,
 	) => void;
 	input: (
-		question: string,
+		question: MessageContent,
 		onInput: (meta: ActionInputOnInputMeta<Lang, State>) => void,
 		setup: ActionInputSetup,
 		resolve: () => void,
@@ -97,7 +97,7 @@ type Context = {
 	 */
 	clearBlockingActions: (preserve: 'dialog' | 'choice' | 'input' | 'text' | undefined) => void;
 
-	text: (str: string, resolve: () => void) => void;
+	text: (content: MessageContent[], resolve: () => void) => void;
 	vibrate: (pattern: VibratePattern) => void;
 
 	audio: {
@@ -217,9 +217,13 @@ type RendererInit<$Language extends Lang, $Characters extends Record<string, Cha
 	languages: $Language[];
 
 	/**
-	 * Translation function
+	 * Formats a Fluent message for the requested language.
 	 */
-	t: (key: BaseTranslationStrings, lang: Lang) => string;
+	t: (id: string, lang: Lang, args?: MessageArgs) => string;
+	/**
+	 * Resolves prepared story content for the current language.
+	 */
+	resolve: (content: MessageContent) => string;
 	/**
 	 * Store that tracks data updates
 	 */

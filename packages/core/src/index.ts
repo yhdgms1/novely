@@ -53,6 +53,7 @@ export type {
 	State,
 	StateFunction,
 	Data,
+	TextDirection,
 	DeepPartial,
 	CharacterAssetSizes,
 	CharactersData,
@@ -60,8 +61,15 @@ export type {
 	EngineTypes,
 } from './types';
 export type { Stored, Derived } from './store';
-export type { BaseTranslationStrings } from './translations';
-export type { AllowedContent, PluralType, Pluralization, TranslationActions } from './translation';
+export type {
+	LocalizationController,
+	LocalizationLocale,
+	LocalizationOptions,
+	MessageArgs,
+	MessageArgsContext,
+	MessageContent,
+	MessageRef,
+} from './localization';
 
 export type { ConditionParams, InputHandler, FunctionParams, ChoiceParams, TypesFromEngine } from './type-utils';
 
@@ -69,7 +77,7 @@ export { novely } from './novely';
 export { storageAdapterLocal } from './storage';
 export { extendAction } from './extend-actions';
 
-export { RU, EN } from './translations';
+export { createLocalization, localize } from './localization';
 
 export { asset } from './asset';
 

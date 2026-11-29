@@ -6,7 +6,6 @@ import type {
 	AllThis,
 	ShowPickerOptionsAttribute,
 	ShowPickerOptionsBase,
-	DefaultEngineTypes,
 } from './types';
 import { showPicker } from './picker';
 import { showCharacter } from './show';
@@ -26,7 +25,7 @@ const DEFAULT_SHOW_ATTRIBUTE_OPTIONS = {
 const createActions = function (
 	this: ClothingData<string, Attributes>,
 	engine: EngineInstance,
-	options: AllOptions<DefaultEngineTypes, string, Attributes>,
+	options: AllOptions<string, Attributes>,
 ) {
 	const that: AllThis = {
 		clothingData: this,

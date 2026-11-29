@@ -1,14 +1,16 @@
 import type { JSX } from '@solidjs/web';
+import type { MessageArgs, MessageContent } from '@novely/core';
 import type { Accessor, Component } from 'solid-js';
 import { createEffect, createSignal, For } from 'solid-js';
-import type { AllThis, EmotionObject } from '../types';
+import type { EmotionObject, PickerUiMessages } from '../types';
 
 type SliderProps = {
 	initialSlideIndex: number;
 	slides: string[];
 	expanded: boolean;
 	appearance: EmotionObject;
-	translation: AllThis['options']['translation'][string];
+	format: (content: MessageContent, args?: MessageArgs) => string;
+	ui: PickerUiMessages;
 	children: (slide: string, index: Accessor<number>) => JSX.Element;
 	onIndexChange: (currentIndex: number, appearance: EmotionObject) => void;
 };
@@ -42,7 +44,7 @@ const Slider: Component<SliderProps> = (props) => {
 	return (
 		<div
 			role="region"
-			aria-label={props.translation.ui.variants}
+			aria-label={props.format(props.ui.variants)}
 			class={{
 				'ndc-slider': true,
 				'ndc-slider-picker-collapsed': !props.expanded,
@@ -55,11 +57,11 @@ const Slider: Component<SliderProps> = (props) => {
 				}
 			}}
 		>
-			<div role="group" class="ndc-controls" aria-label={props.translation.ui.slidesControl}>
+			<div role="group" class="ndc-controls" aria-label={props.format(props.ui.slidesControl)}>
 				<button
 					type="button"
 					class="ndc-button-nav ndc-button-nav-prev"
-					aria-label={props.translation.ui.prevSlide}
+					aria-label={props.format(props.ui.prevSlide)}
 					onClick={() => {
 						setCurrentSlide((slide) => (slide > 0 ? slide - 1 : props.slides.length - 1));
 					}}
@@ -72,7 +74,7 @@ const Slider: Component<SliderProps> = (props) => {
 				<button
 					type="button"
 					class="ndc-button-nav ndc-button-nav-next"
-					aria-label={props.translation.ui.nextSlide}
+					aria-label={props.format(props.ui.nextSlide)}
 					onClick={() => {
 						setCurrentSlide((slide) => (slide < props.slides.length - 1 ? slide + 1 : 0));
 					}}

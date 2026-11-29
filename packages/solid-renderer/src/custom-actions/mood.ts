@@ -1,14 +1,16 @@
-import type { CustomHandler, Lang, State, TextContent, ValidAction } from '@novely/core';
+import type { CustomHandler, MessageContent, ValidAction } from '@novely/core';
 import { useContextState } from '../context-state';
 
 const SET_MOOD = Symbol();
 
-const setMood = (mood: string | TextContent<Lang, State>) => {
-	const handler: CustomHandler = ({ contextKey, templateReplace, state, clear }) => {
+const setMood = (mood: MessageContent) => {
+	const handler: CustomHandler = ({ contextKey, localize, format, clear }) => {
 		const ctx = useContextState(contextKey);
+		const content = typeof mood === 'string' ? mood : localize(mood.id, mood.args);
+		const resolvedMood = format(content);
 
-		if (mood === "''" || mood === '""' || mood === '') ctx.setKey('mood', '');
-		else ctx.setKey('mood', templateReplace(mood, state()));
+		if (content === "''" || content === '""' || resolvedMood === '') ctx.setKey('mood', '');
+		else ctx.setKey('mood', content);
 
 		clear(() => {
 			ctx.setKey('mood', '');

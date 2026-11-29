@@ -7,17 +7,20 @@ import { startRender } from './render';
 const MOMENT_PRESSER_ID = Symbol();
 
 type MomentPresserOptions<$Lang extends Lang, $State extends State> = {
-	translation?: {
-		[L in $Lang & string]: {
-			stop: string;
-		};
-	};
-
 	onPressed?: (state: StateFunction<$State>, pressState: 'PERFECT' | 'PASS' | 'MISS') => void;
 };
 
 const momentPresser = (options: MomentPresserOptions<Lang, State> = {}) => {
-	const fn: CustomHandler = ({ getDomNodes, clear, remove, state, ticker, lang, flags: { preview } }) => {
+	const fn: CustomHandler = ({
+		getDomNodes,
+		clear,
+		remove,
+		state,
+		ticker,
+		format,
+		language,
+		flags: { preview },
+	}) => {
 		const { promise, resolve } = Promise.withResolvers<void>();
 
 		const { element } = getDomNodes(true);
@@ -44,12 +47,18 @@ const momentPresser = (options: MomentPresserOptions<Lang, State> = {}) => {
 		staticCanvas.style.zIndex = '-1';
 
 		const button = createButton({
-			label: options.translation ? options.translation[lang].stop : 'Stop',
+			label: format('novely-moment-presser-stop'),
 		});
+
+		const unsubscribe = language.subscribe(() => {
+			button.setLabel(format('novely-moment-presser-stop'));
+		});
+
+		clear(unsubscribe);
 
 		root.appendChild(canvas);
 		root.appendChild(staticCanvas);
-		root.appendChild(button);
+		root.appendChild(button.container);
 
 		const fontSize = Number.parseFloat(getComputedStyle(element).fontSize);
 		const variables = parseVariables(element);
@@ -77,12 +86,12 @@ const momentPresser = (options: MomentPresserOptions<Lang, State> = {}) => {
 			ticker.stop();
 			renderer.cleanup();
 
-			button.removeEventListener('click', onButtonClick);
+			button.button.removeEventListener('click', onButtonClick);
 
 			root.remove();
 			canvas.remove();
 			staticCanvas.remove();
-			button.remove();
+			button.container.remove();
 		});
 
 		const onButtonClick = once(() => {
@@ -98,7 +107,7 @@ const momentPresser = (options: MomentPresserOptions<Lang, State> = {}) => {
 			remove();
 		});
 
-		button.addEventListener('click', onButtonClick);
+		button.button.addEventListener('click', onButtonClick);
 
 		clear(cleanup);
 

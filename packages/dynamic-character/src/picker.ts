@@ -1,7 +1,7 @@
-import type { CustomHandler } from '@novely/core';
+import type { CustomHandler, MessageArgs, MessageContent } from '@novely/core';
 import type { Setter } from 'solid-js';
 import type { AllThis, EmotionObject, InternalShowPickerOptions } from './types';
-import { createComponent } from 'solid-js';
+import { createComponent, createSignal } from 'solid-js';
 import { render } from '@solidjs/web';
 import { getEmotionString, getSavedEmotion, once, saveEmotion } from './utils';
 import { Picker } from './components/Picker';
@@ -12,12 +12,27 @@ const PRELOADED_EMOTIONS = new Set<string>();
 const showPicker = function (this: AllThis, options: InternalShowPickerOptions) {
 	const {
 		clothingData,
-		options: { character: characterId, defaultAttributes, defaultBase, translation: translations },
+		options: { character: characterId, defaultAttributes, defaultBase },
 	} = this;
 	const { base, attributes } = clothingData;
 
-	const handler: CustomHandler = ({ clear, flags, getDomNodes, rendererContext, lang, state }) => {
-		const translation = translations[lang];
+	const handler: CustomHandler = ({
+		clear,
+		flags,
+		getDomNodes,
+		rendererContext,
+		format,
+		localize,
+		language,
+		state,
+	}) => {
+		const [currentLanguage, setCurrentLanguage] = createSignal(language.get());
+		const unsubscribe = language.subscribe(setCurrentLanguage);
+
+		const formatMessage = (content: MessageContent, args?: MessageArgs) => {
+			currentLanguage();
+			return format(content, args);
+		};
 
 		const initialEmotion = getSavedEmotion(state, characterId, clothingData, {
 			base: defaultBase,
@@ -32,16 +47,36 @@ const showPicker = function (this: AllThis, options: InternalShowPickerOptions) 
 		character.emotion(getEmotionString(initialEmotion), true);
 		character.append();
 
-		const { title, slides, translationGroup, pricing, getInitialSlideIndex } = (() => {
+		const title =
+			options.type === 'base'
+				? localize('novely-dynamic-character-picker-title-base')
+				: localize('novely-dynamic-character-attribute-label', { attribute: options.name });
+
+		const variantMessage = (variant: string) =>
+			options.type === 'base'
+				? localize('novely-dynamic-character-base', { base: variant })
+				: localize('novely-dynamic-character-variant', {
+						attribute: options.name,
+						variant,
+					});
+
+		const ui = {
+			variants: localize('novely-dynamic-character-ui-variants'),
+			slidesControl: localize('novely-dynamic-character-ui-slides-control'),
+			prevSlide: localize('novely-dynamic-character-ui-prev-slide'),
+			nextSlide: localize('novely-dynamic-character-ui-next-slide'),
+			submit: localize('novely-dynamic-character-ui-submit'),
+			buy: localize('novely-dynamic-character-ui-buy'),
+		};
+
+		const { slides, pricing, getInitialSlideIndex } = (() => {
 			const { pricing } = clothingData;
 
 			if (options.type === 'attribute') {
 				const slides = attributes[options.name];
 
 				return {
-					title: translation.title.attributes[options.name],
 					slides: attributes[options.name],
-					translationGroup: translation.attributes[options.name],
 					pricing: pricing ? slides.map((s) => pricing.attributes[options.name][s]) : Array(slides.length).fill(0),
 
 					getInitialSlideIndex: (appearance: EmotionObject): number => {
@@ -51,9 +86,7 @@ const showPicker = function (this: AllThis, options: InternalShowPickerOptions) 
 			}
 
 			return {
-				title: translation.title.base,
 				slides: base,
-				translationGroup: translation.base,
 				pricing: pricing ? base.map((s) => pricing.base[s]) : Array(base.length).fill(0),
 
 				getInitialSlideIndex: (appearance: EmotionObject): number => {
@@ -128,23 +161,27 @@ const showPicker = function (this: AllThis, options: InternalShowPickerOptions) 
 			() =>
 				createComponent(Picker, {
 					title,
+					format: formatMessage,
 					initialExpanded: !flags.preview,
 					initialEmotion,
 					slides,
 					pricing,
-					translation,
-					translationGroup,
+					variantMessage,
+					ui,
 					getInitialSlideIndex,
 					onIndexChange,
 					saveEmotion: saveEmotionWrapper,
-					sumbit: resolve,
+					submit: resolve,
 					buy: options.buy,
 					isBought: options.isBought,
 				}),
 			element,
 		);
 
-		const cleanupOnce = once(cleanup);
+		const cleanupOnce = once(() => {
+			unsubscribe();
+			cleanup();
+		});
 
 		clear(cleanupOnce);
 		promise.then(cleanupOnce);

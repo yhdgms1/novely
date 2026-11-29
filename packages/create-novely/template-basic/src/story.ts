@@ -1,3 +1,4 @@
+import { localize } from '@novely/core';
 import { engine } from './engine';
 
 import outdoor from './assets/outdoor.png';
@@ -7,15 +8,15 @@ const { script, action: a } = engine;
 script({
 	start: [
 		a.showBackground('#000000'),
-		a.text('You open your eyes in a beautiful place and see a girl next to you.'),
+		a.text(localize('story-intro')),
 		a.showBackground(outdoor),
 		a.showCharacter('Lily', 'normal'),
-		a.dialog('You', 'Uh, hi'),
-		a.dialog('Lily', 'Hey, who are you? You fell out of the sky!'),
-		a.dialog('You', 'I... I dont know...'),
-		a.dialog('Lily', 'My name is Lily. And you are...?'),
+		a.dialog('You', localize('story-you-hi')),
+		a.dialog('Lily', localize('story-lily-greeting')),
+		a.dialog('You', localize('story-you-unknown')),
+		a.dialog('Lily', localize('story-lily-introduce')),
 		a.input(
-			'What is your name?',
+			localize('story-name-question'),
 			({ input, error, state, value }) => {
 				/**
 				 * Set the error, or remove it when string is empty
@@ -32,7 +33,10 @@ script({
 				input.setAttribute('max', '46');
 			},
 		),
-		a.dialog('Lily', 'Well, {{name}}, there our novel starts!'),
+		a.dialog(
+			'Lily',
+			localize('story-welcome', ({ state }) => ({ name: state().name })),
+		),
 		a.end(),
 	],
 });

@@ -11,7 +11,7 @@ import {
 } from '$components';
 import { useData } from '$context';
 import { canvasDrawImages, createImage, isCSSImage, onKey, signalFromStored } from '$utils';
-import type { Context } from '@novely/core';
+import type { Context, MessageContent } from '@novely/core';
 import type { VoidComponent } from 'solid-js';
 import { For, Show, createEffect, createMemo, createSignal, createUniqueId, markRaw, untrack } from 'solid-js';
 import { Transition } from '../Transition';
@@ -43,6 +43,16 @@ const Game: VoidComponent<GameProps> = (props) => {
 	const mood = () => props.$contextState.mood;
 	const loading = () => props.$contextState.loading;
 	const exitPromptShown = () => data.$rendererState.exitPromptShown;
+
+	const resolvedText = createMemo(() =>
+		text()
+			.content.map((content) => data.resolve(content))
+			.join(' '),
+	);
+	const resolvedDialog = createMemo(() => data.resolve(dialog().content));
+	const resolvedChoiceLabel = createMemo(() => data.resolve(choice().label));
+	const resolvedInputLabel = createMemo(() => data.resolve(input().label));
+	const resolveChoiceTitle = (content: MessageContent) => data.resolve(content);
 
 	const [auto, setAuto] = createSignal(false);
 
@@ -173,7 +183,7 @@ const Game: VoidComponent<GameProps> = (props) => {
 				<div
 					class="action-dialog-container"
 					data-no-person={!(dialog().miniature.character && dialog().miniature.emotion)}
-					aria-disabled={!dialog().content ? 'true' : 'false'}
+					aria-disabled={!resolvedDialog() ? 'true' : 'false'}
 					role="button"
 					tabindex={0}
 					onClick={DialogWriter.click}
@@ -214,7 +224,7 @@ const Game: VoidComponent<GameProps> = (props) => {
 					</Show>
 
 					<div class={['action-dialog-content', { 'action-dialog-content--disable-shadow': props.isPreview }]}>
-						<DialogWriter.Typewriter content={dialog().content} />
+						<DialogWriter.Typewriter content={resolvedDialog()} />
 					</div>
 				</div>
 			</div>
@@ -228,10 +238,10 @@ const Game: VoidComponent<GameProps> = (props) => {
 			>
 				<span
 					class="dialog-label"
-					data-used={Boolean(choice().label)}
-					aria-hidden={!choice().label ? 'true' : 'false'}
+					data-used={Boolean(resolvedChoiceLabel())}
+					aria-hidden={!resolvedChoiceLabel() ? 'true' : 'false'}
 				>
-					{choice().label || <>&#8197;</>}
+					{resolvedChoiceLabel() || <>&#8197;</>}
 				</span>
 
 				<div class="choice-dialog__choices">
@@ -255,7 +265,7 @@ const Game: VoidComponent<GameProps> = (props) => {
 											choice().resolve?.(index());
 										}}
 									>
-										<span>{choiceText}</span>
+										<span>{resolveChoiceTitle(choiceText)}</span>
 
 										<Show when={image !== ''}>
 											<Canvas
@@ -288,7 +298,7 @@ const Game: VoidComponent<GameProps> = (props) => {
 				trapFocus={() => !props.isPreview && !exitPromptShown()}
 			>
 				<label for="novely-input" class="input-dialog__text input-dialog__label">
-					{input().label}
+					{resolvedInputLabel()}
 				</label>
 
 				{input().element}
@@ -303,7 +313,7 @@ const Game: VoidComponent<GameProps> = (props) => {
 					onClick={onInputButtonClick}
 					aria-disabled={input().error ? 'true' : 'false'}
 				>
-					{data.t('Sumbit')}
+					{data.t('novely-core-submit')}
 				</button>
 			</Modal>
 
@@ -313,7 +323,7 @@ const Game: VoidComponent<GameProps> = (props) => {
 				isOpen={() => !props.isPreview && exitPromptShown()}
 				trapFocus={() => !props.isPreview && exitPromptShown()}
 			>
-				<span class="dialog-label">{data.t('ExitDialogWarning')}</span>
+				<span class="dialog-label">{data.t('novely-core-exit-dialog-warning')}</span>
 
 				<div class="exit-dialog-buttons">
 					<button
@@ -323,7 +333,7 @@ const Game: VoidComponent<GameProps> = (props) => {
 							data.$rendererState.setKey('exitPromptShown', false);
 						}}
 					>
-						{data.t('ExitDialogBack')}
+						{data.t('novely-core-exit-dialog-back')}
 					</button>
 
 					<button
@@ -333,7 +343,7 @@ const Game: VoidComponent<GameProps> = (props) => {
 							data.options.exit(true);
 						}}
 					>
-						{data.t('ExitDialogExit')}
+						{data.t('novely-core-exit-dialog-exit')}
 					</button>
 				</div>
 			</Modal>
@@ -343,15 +353,15 @@ const Game: VoidComponent<GameProps> = (props) => {
 			</div>
 
 			<div
-				class={['action-text', { 'action-text--shown': Boolean(text().content) }]}
-				aria-disabled={!text().content ? 'true' : 'false'}
+				class={['action-text', { 'action-text--shown': Boolean(resolvedText()) }]}
+				aria-disabled={!resolvedText() ? 'true' : 'false'}
 				role="button"
 				tabindex={0}
 				onClick={TextWriter.click}
 				onKeyPress={onKey(TextWriter.click, 'Enter')}
 				onKeyDown={onKey(TextWriter.click, ' ')}
 			>
-				<TextWriter.Typewriter content={text().content} />
+				<TextWriter.Typewriter content={resolvedText()} />
 			</div>
 
 			<Show when={!props.isPreview}>
@@ -361,7 +371,7 @@ const Game: VoidComponent<GameProps> = (props) => {
 							<button
 								type="button"
 								class="button control-panel__button"
-								title={data.t('OpenMenu')}
+								title={data.t('novely-core-open-menu')}
 								aria-controls={controlPanelMenuID}
 								aria-expanded={controlPanelMenuExpanded() ? 'true' : 'false'}
 								onClick={() => {

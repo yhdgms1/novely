@@ -52,7 +52,7 @@ const Settings: VoidComponent<SettingsProps> = (props) => {
 						$rendererState.setKey('screen', 'mainmenu');
 					}}
 				>
-					{t('HomeScreen')}
+					{t('novely-core-home-screen')}
 				</button>
 
 				<button
@@ -62,12 +62,12 @@ const Settings: VoidComponent<SettingsProps> = (props) => {
 						options.restore();
 					}}
 				>
-					{t('ToTheGame')}
+					{t('novely-core-to-the-game')}
 				</button>
 			</div>
 
 			<div class="settings__options">
-				<Select icon="#novely-globe-icon" label={t('Language')} onChange={onLanguageSelect}>
+				<Select icon="#novely-globe-icon" label={t('novely-core-language')} onChange={onLanguageSelect}>
 					<For each={options.languages}>
 						{(lang) => (
 							<option value={lang} selected={lang === language()}>
@@ -77,11 +77,11 @@ const Settings: VoidComponent<SettingsProps> = (props) => {
 					</For>
 				</Select>
 
-				<Select icon="#novely-typewriter-speed-icon" label={t('TextSpeed')} onChange={onSpeedSelect}>
+				<Select icon="#novely-typewriter-speed-icon" label={t('novely-core-text-speed')} onChange={onSpeedSelect}>
 					<For each={['Slow', 'Medium', 'Fast', 'Auto']}>
 						{(speed) => (
 							<option value={speed} selected={speed === textSpeed()}>
-								{t('TextSpeed' + speed)}
+								{t('novely-core-text-speed-' + speed.toLowerCase())}
 							</option>
 						)}
 					</For>
@@ -90,7 +90,7 @@ const Settings: VoidComponent<SettingsProps> = (props) => {
 				<Show when={props.showAudioSettings}>
 					<Range
 						icon="#novely-music-volume-icon"
-						label={t('MusicVolume')}
+						label={t('novely-core-music-volume')}
 						min={0}
 						max={1}
 						step={0.01}
@@ -100,7 +100,7 @@ const Settings: VoidComponent<SettingsProps> = (props) => {
 
 					<Range
 						icon="#novely-sound-volume-icon"
-						label={t('SoundVolume')}
+						label={t('novely-core-sound-volume')}
 						min={0}
 						max={1}
 						step={0.01}
@@ -110,7 +110,7 @@ const Settings: VoidComponent<SettingsProps> = (props) => {
 
 					<Range
 						icon="#novely-voice-volume-icon"
-						label={t('VoiceVolume')}
+						label={t('novely-core-voice-volume')}
 						min={0}
 						max={1}
 						step={0.01}

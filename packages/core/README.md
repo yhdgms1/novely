@@ -18,13 +18,16 @@ You can find documentation on the [website](https://novely.deno.dev/guide/gettin
 
 ```ts
 import { createRenderer } from '@novely/solid-renderer';
-import { novely, EN } from '@novely/core';
+import { localize, novely } from '@novely/core';
+import coreEn from '@novely/core/locales/en.ftl?raw';
+import en from './locales/en.ftl?raw';
 
 const engine = novely({
 	renderer: createRenderer().renderer,
-	translation: {
-		en: {
-			internal: EN,
+	localization: {
+		defaultLocale: 'en',
+		locales: {
+			en: { resources: [coreEn, en] },
 		},
 	},
 	characters: {
@@ -42,10 +45,42 @@ engine.script({
 	start: [
 		engine.action.showBackground('./school.png'),
 		engine.action.showCharacter('Natsuki', 'happy'),
-		engine.action.dialog('Natsuki', 'Whoa! I am very happy to see you!'),
+		engine.action.dialog('Natsuki', localize('natsuki-happy')),
 	],
 });
 ```
+
+`locales/en.ftl`:
+
+```ftl
+natsuki-happy = Whoa! I am very happy to see you!
+```
+
+## Localization
+
+Novely uses [Project Fluent](https://projectfluent.org/) for all localized messages. Import `.ftl` files as raw strings and register them in `localization.locales`. Core UI catalogs are not bundled; import `@novely/core/locales/en.ftl?raw` or `@novely/core/locales/ru.ftl?raw` and include them in `resources`.
+
+```ts
+a.say(
+	'Lily',
+	localize('scene.greeting', ({ state }) => ({ name: state().name })),
+);
+```
+
+```ftl
+scene-greeting = Hello, { $name }!
+```
+
+Custom actions receive:
+
+- `state()` — save-bound state;
+- `data()` — global persistent data;
+- `localData()` — runtime data for that custom-action instance;
+- `format(content, args?)` — immediate formatting;
+- `localize(id, args?)` — a retranslatable message descriptor;
+- `language` and `direction` — reactive stores.
+
+`templateReplace`, inline language maps, custom plural dictionaries, and `{{...}}` transforms have been removed. Use Fluent selectors and functions instead.
 
 ## Features Used
 

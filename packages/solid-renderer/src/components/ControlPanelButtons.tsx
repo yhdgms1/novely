@@ -23,71 +23,73 @@ const ControlPanelButtons: VoidComponent<ControlPanelButtonsProps> = (props) => 
 				role="menuitem"
 				type="button"
 				class="button control-panel__button"
-				title={data.t('GoBack')}
+				title={data.t('novely-core-go-back')}
 				onClick={data.options.back}
 			>
-				<span class="control-panel__button__content">{data.t('GoBack')}</span>
+				<span class="control-panel__button__content">{data.t('novely-core-go-back')}</span>
 				<Icon class="control-panel__button__icon" icon="#novely-back-icon" />
 			</button>
 			<button
 				role="menuitem"
 				type="button"
 				class="button control-panel__button"
-				title={data.t('DialogOverview')}
+				title={data.t('novely-core-dialog-overview')}
 				onClick={props.openDialogOverview}
 				data-dialog-overview-button
 			>
-				<span class="control-panel__button__content">{data.t('DialogOverview')}</span>
+				<span class="control-panel__button__content">{data.t('novely-core-dialog-overview')}</span>
 				<Icon class="control-panel__button__icon" icon="#novely-book-open-icon" />
 			</button>
 			<button
 				role="menuitem"
 				type="button"
 				class="button control-panel__button"
-				title={data.t('DoSave')}
+				title={data.t('novely-core-do-save')}
 				onClick={() => {
 					data.options.save('manual');
 				}}
 			>
-				<span class="control-panel__button__content">{data.t('DoSave')}</span>
+				<span class="control-panel__button__content">{data.t('novely-core-do-save')}</span>
 				<Icon class="control-panel__button__icon" icon="#novely-save-icon" />
 			</button>
 			<button
 				role="menuitem"
 				type="button"
 				class="button control-panel__button control-panel__button--auto-mode"
-				title={data.t(props.auto ? 'Stop' : 'Auto')}
+				title={data.t(props.auto ? 'novely-core-stop' : 'novely-core-auto')}
 				onClick={() => {
 					props.setAuto((prev) => !prev);
 				}}
 			>
-				<span class="control-panel__button__content">{data.t(props.auto ? 'Stop' : 'Auto')}</span>
+				<span class="control-panel__button__content">
+					{data.t(props.auto ? 'novely-core-stop' : 'novely-core-auto')}
+				</span>
 				<Icon class="control-panel__button__icon" icon={props.auto ? '#novely-stop-icon' : '#novely-play-icon'} />
 			</button>
 			<button
 				role="menuitem"
 				type="button"
 				class="button control-panel__button"
-				title={data.t('Settings')}
+				title={data.t('novely-core-settings')}
 				onClick={() => {
 					data.options.save('auto');
 					data.options.exit(true);
 					props.openSettings();
 				}}
 			>
-				<span class="control-panel__button__content">{data.t('Settings')}</span>
+				<span class="control-panel__button__content">{data.t('novely-core-settings')}</span>
 				<Icon class="control-panel__button__icon" icon="#novely-settings-icon" />
 			</button>
 			<button
 				role="menuitem"
 				type="button"
 				class="button control-panel__button"
-				title={data.t('Exit')}
+				title={data.t('novely-core-exit')}
 				onClick={() => {
 					data.options.exit();
 				}}
 			>
-				<span class="control-panel__button__content">{data.t('Exit')}</span>
+				<span class="control-panel__button__content">{data.t('novely-core-exit')}</span>
 				<Icon class="control-panel__button__icon" icon="#novely-x-icon" />
 			</button>
 
@@ -96,7 +98,7 @@ const ControlPanelButtons: VoidComponent<ControlPanelButtonsProps> = (props) => 
 					role="menuitem"
 					type="button"
 					class="button control-panel__button"
-					title={data.t('CloseMenu')}
+					title={data.t('novely-core-close-menu')}
 					onClick={() => {
 						props.closeDropdown();
 					}}

@@ -114,14 +114,14 @@ const Saves: VoidComponent = () => {
 						$rendererState.setKey('screen', 'mainmenu');
 					}}
 				>
-					{t('GoBack')}
+					{t('novely-core-go-back')}
 				</button>
 			</div>
 
 			<div class="saves__list-container">
 				<Show
 					when={saves().length > 0}
-					fallback={<div class="saves__list saves__list--empty">{t('NoSaves')}</div>}
+					fallback={<div class="saves__list saves__list--empty">{t('novely-core-no-saves')}</div>}
 				>
 					<ol class="saves__list" ref={setList}>
 						<For each={saves()}>

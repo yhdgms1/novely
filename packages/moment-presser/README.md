@@ -6,24 +6,44 @@ Moment Presser is a custom action that requires an action from player. Specifica
   <img alt="" src="https://raw.githubusercontent.com/yhdgms1/novely/main/packages/moment-presser/preview.jpg" style="max-height: 20vh; max-width: 100vw;" />
 </div>
 
+## Localization
+
+The button label uses the `novely-moment-presser-stop` Fluent message. Import the package catalog for each language supported by your game:
+
+```ts
+import { novely } from '@novely/core';
+import momentPresserEn from '@novely/moment-presser/locales/en.ftl?raw';
+import momentPresserRu from '@novely/moment-presser/locales/ru.ftl?raw';
+
+const engine = novely({
+	// renderer, characters, and your other options...
+	localization: {
+		defaultLocale: 'en',
+		locales: {
+			en: { resources: [momentPresserEn] },
+			ru: { resources: [momentPresserRu] },
+		},
+	},
+});
+```
+
+The label updates immediately when the game language changes, including while the minigame is open. To customize it, override `novely-moment-presser-stop` in that locale's Fluent overrides.
+
 ## Usage
 
 ```ts
+import type { TypesFromEngine } from '@novely/core';
+import { extendAction } from '@novely/core';
 import type { CreateMomentPresserOptions } from '@novely/moment-presser';
 import { createMomentPresser } from '@novely/moment-presser';
 import '@novely/moment-presser/style.css';
 
-import { extendAction } from '@novely/core';
+type EngineTypes = TypesFromEngine<typeof engine>;
 
 const action = extendAction(engine.action, {
-	momentPresser: (onPressed: CreateMomentPresserOptions<typeof engine.typeEssentials>['onPressed']) => {
-		const momentPresser = createMomentPresser<typeof engine.typeEssentials>({
-			onPressed: onPressed,
-			translation: {
-				en: {
-					stop: 'Stop',
-				},
-			},
+	momentPresser: (onPressed: CreateMomentPresserOptions<EngineTypes>['onPressed']) => {
+		const momentPresser = createMomentPresser<EngineTypes>({
+			onPressed,
 		});
 
 		return ['custom', momentPresser];

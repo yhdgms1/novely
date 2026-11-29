@@ -1,6 +1,6 @@
 {
 	"name": "@novely/core",
-	"version": "0.57.0",
+	"version": "0.58.0",
 	"description": "Novely - powerful visual novel engine for creating interactive stories and games with branching narratives and rich multimedia content",
 	"keywords": [
 		"engine",
@@ -23,7 +23,8 @@
 		"url": "git+https://github.com/yhdgms1/novely.git"
 	},
 	"files": [
-		"dist/*"
+		"dist/*",
+		"locales/*"
 	],
 	"type": "module",
 	"sideEffects": false,
@@ -36,6 +37,11 @@
 			"types": "./dist/index.d.mts",
 			"import": "./dist/index.mjs"
 		},
+		"./localization": {
+			"types": "./dist/localization.d.mts",
+			"import": "./dist/localization.mjs"
+		},
+		"./locales/*": "./locales/*",
 		"./*": "./dist/*",
 		"./package.json": "./package.json"
 	},
@@ -47,6 +53,8 @@
 		"build": "tsdown --dts"
 	},
 	"dependencies": {
+		"@fluent/bundle": "0.19.1",
+		"@fluent/langneg": "0.7.0",
 		"dequal": "^2.0.3",
 		"es-toolkit": "^1.53.2",
 		"esm-env": "^1.2.2",

@@ -61,7 +61,7 @@ const DialogOverview: VoidComponent<DialogOverviewProps> = (props) => {
 	return (
 		<Modal class="dialog-overview" isModal={true} isOpen={() => props.shown} trapFocus={() => props.shown}>
 			<div class="dialog-overview__head">
-				<span>{data.t('DialogOverview')}</span>
+				<span>{data.t('novely-core-dialog-overview')}</span>
 
 				<button
 					type="button"
@@ -70,7 +70,7 @@ const DialogOverview: VoidComponent<DialogOverviewProps> = (props) => {
 						props.close();
 					}}
 				>
-					{data.t('Close')}
+					{data.t('novely-core-close')}
 				</button>
 			</div>
 

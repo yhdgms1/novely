@@ -13,7 +13,6 @@
 		"@novely/solid-renderer": "workspace:*"
 	},
 	"devDependencies": {
-		"@novely/vite-plugin-novely": "workspace:*",
 		"vite": "^8.4.0"
 	}
 }

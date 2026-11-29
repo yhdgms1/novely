@@ -1,9 +1,8 @@
 import type { DefaultActionProxy, Story, ValidAction } from './action';
 import type { Character } from './character';
+import type { LocalizationOptions } from './localization';
 import type { Renderer, RendererInit } from './renderer';
 import type { StorageAdapter } from './storage';
-import type { Pluralization, TranslationActions } from './translation';
-import type { BaseTranslationStrings } from './translations';
 import type { getLanguage as defaultGetLanguage } from './utilities';
 
 type NovelyAsset = {
@@ -38,6 +37,7 @@ type SaveMeta = [date: SaveDate, type: SaveType];
 type Save<S extends State = State> = [path: Path, state: S, meta: SaveMeta, state_snapshots: S[]];
 
 type Lang = string;
+type TextDirection = 'ltr' | 'rtl';
 type TypewriterSpeed = 'Slow' | 'Medium' | 'Fast' | 'Auto';
 type SoundVolume = number;
 
@@ -110,20 +110,6 @@ type UseStackFunctionReturnType = {
 
 type StackHolder = Save[] & {
 	previous: Save | undefined;
-};
-
-type TranslationDescription = {
-	internal: Record<BaseTranslationStrings, string>;
-	/**
-	 * IETF BCP 47 language tag
-	 */
-	tag?: string;
-	/**
-	 * Custom name
-	 */
-	nameOverride?: string;
-	plural?: Record<string, Pluralization>;
-	actions?: TranslationActions;
 };
 
 type DefaultEmotions<$Characters extends Record<string, Character<Lang>>> = {
@@ -297,28 +283,9 @@ interface NovelyInit<
 	 */
 	initialScreen?: NovelyScreen;
 	/**
-	 * An object containing the translation functions used in the game
-	 * @see https://novely.pages.dev/guide/translation.html Docs
-	 * @example
-	 * ```ts
-	 * import { novely, EN } from 'novely';
-	 *
-	 * const engine = novely({
-	 *  translation: {
-	 *   internal: EN,
-	 *   // Optional IETF BCP 47 language tag
-	 *   tag: 'en-US',
-	 *   plural: {
-	 *
-	 *   },
-	 *   actions: {
-	 *
-	 *   }
-	 *  }
-	 * })
-	 * ```
+	 * Fluent localization resources and runtime formatting options.
 	 */
-	translation: Record<$Language, TranslationDescription>;
+	localization: LocalizationOptions<$Language>;
 	/**
 	 * Initial state value
 	 *
@@ -480,6 +447,7 @@ export type {
 	StorageMeta,
 	TypewriterSpeed,
 	Lang,
+	TextDirection,
 	DeepPartial,
 	NovelyScreen,
 	Migration,

@@ -18,7 +18,6 @@
 		"animate.css": "^4.1.1"
 	},
 	"devDependencies": {
-		"@novely/vite-plugin-novely": "workspace:^",
 		"typescript": "^7.0.2",
 		"vite": "^8.4.0"
 	}

@@ -1,3 +1,4 @@
+import type { MessageContent } from '@novely/core';
 import type { ContextImages } from './custom-actions/show-hide-image';
 import { createContextStateRoot } from './state';
 
@@ -5,7 +6,7 @@ const { useContextState, removeContextState } = createContextStateRoot(() => {
 	return {
 		images: [] as ContextImages,
 		dialogOverviewShown: false,
-		mood: '',
+		mood: '' as MessageContent,
 	};
 });
 

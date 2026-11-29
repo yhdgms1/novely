@@ -1,7 +1,7 @@
-import type { Story, TextContent } from '../action';
+import type { Story } from '../action';
 import { unwrapAudioAsset } from '../asset';
+import type { MessageContent } from '../localization';
 import type {
-	Data,
 	DialogOverview,
 	DialogOverviewEntry,
 	Lang,
@@ -16,10 +16,10 @@ type GetDialogOverviewContext = {
 	story: Story;
 	referGuarded: GuardedReferFunction;
 
-	getCharacterName: (character: string) => string;
+	getCharacterName: (character: string) => MessageContent;
 	getLanguage: () => string;
 	getStack: () => UseStackFunctionReturnType;
-	templateReplace: (content: TextContent<Lang, Data>, values?: Data) => string;
+	format: (content: MessageContent, state: State) => string;
 };
 
 const getDialogOverview = async function (this: GetDialogOverviewContext) {
@@ -47,7 +47,7 @@ const getDialogOverview = async function (this: GetDialogOverviewContext) {
 
 	type DialogItem = {
 		name: undefined | string;
-		text: TextContent<string, State>;
+		text: MessageContent;
 		voice: undefined | string | NovelyAsset | Record<string, string | NovelyAsset>;
 	};
 
@@ -104,8 +104,8 @@ const getDialogOverview = async function (this: GetDialogOverviewContext) {
 		name = name ? this.getCharacterName(name) : '';
 
 		return {
-			name: this.templateReplace(name, state),
-			text: this.templateReplace(text, state),
+			name: this.format(name, state),
+			text: this.format(text, state),
 			voice: audioSource ? unwrapAudioAsset(audioSource) : '',
 		} satisfies DialogOverviewEntry;
 	});

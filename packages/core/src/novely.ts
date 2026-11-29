@@ -11,7 +11,6 @@ import type {
 	CustomHandler,
 	OnForwardFnParams,
 	Story,
-	TextContent,
 	ValidAction,
 	VirtualActions,
 } from './action';
@@ -25,8 +24,7 @@ import { PRELOADED_ASSETS, STACK_MAP } from './shared';
 import { storageAdapterLocal } from './storage';
 import type { Stored } from './store';
 import { derive, store } from './store';
-import { flattenAllowedContent, replace as replaceTranslation } from './translation';
-import type { BaseTranslationStrings } from './translations';
+import { createLocalization, isMessageRef, localize, type MessageArgs, type MessageContent } from './localization';
 import type {
 	CoreData,
 	Data,
@@ -61,6 +59,7 @@ import {
 	flatStory,
 	capitalize,
 	getLanguage as defaultGetLanguage,
+	getTextDirection,
 	getCharactersData,
 	getIntlLanguageDisplayName,
 	getLanguageFromStore,
@@ -90,7 +89,7 @@ const novely = <
 	storageDelay = Promise.resolve(),
 	renderer: createRenderer,
 	initialScreen = 'mainmenu',
-	translation,
+	localization,
 	state: defaultState = {} as $State,
 	data: defaultData = {} as $Data,
 	autosaves = true,
@@ -117,7 +116,8 @@ const novely = <
 		$ActionProxy &
 		$VirtualActions;
 
-	const languages = Object.keys(translation) as $Language[];
+	const l10n = createLocalization(localization);
+	const languages = l10n.languages;
 
 	const limitScript = pLimit(1);
 	const limitAssetsDownload = pLimit(parallelAssetsDownloadLimit);
@@ -219,7 +219,7 @@ const novely = <
 
 		// This is valid language
 		if (languages.includes(language as $Language)) {
-			setDocumentLanguage(language);
+			setDocumentLanguage(language, getTextDirection(language));
 
 			return language as $Language;
 		}
@@ -244,6 +244,8 @@ const novely = <
 	};
 
 	const storageData = store(initialData);
+	const language = derive(storageData, (data) => data.meta[0]);
+	const direction = derive(storageData, (data) => getTextDirection(data.meta[0]));
 	const coreData = store<CoreData>({
 		dataLoaded: false,
 		paused: false,
@@ -352,7 +354,12 @@ const novely = <
 		 */
 		dataLoaded.resolve();
 
+		if (!languages.includes(stored.meta[0] as $Language)) {
+			stored.meta[0] = getLanguageWithoutParameters();
+		}
+
 		storageData.set(stored as StorageData<$Language, $Data>);
+		setDocumentLanguage(stored.meta[0], getTextDirection(stored.meta[0]));
 	};
 
 	/**
@@ -752,8 +759,66 @@ const novely = <
 		await restore(stack.value);
 	};
 
-	const t = (key: BaseTranslationStrings, lang: string | $Language) => {
-		return translation[lang as $Language].internal[key];
+	const resolveMessageArgs = (
+		args: MessageArgs | undefined,
+		state: State,
+		localData?: Record<string, unknown>,
+	): Record<string, unknown> | undefined => {
+		if (!args) return undefined;
+
+		if (isFunction(args)) {
+			return args({
+				state: () => state,
+				data: storageData.get().data,
+				localData,
+				lang: getLanguageFromStore(storageData),
+			});
+		}
+
+		return args;
+	};
+
+	const formatContent = (
+		content: MessageContent,
+		args?: MessageArgs,
+		state: State = storageData.get().data,
+		localData?: Record<string, unknown>,
+	): string => {
+		if (!isMessageRef(content)) return content;
+
+		return l10n.format(
+			getLanguageFromStore(storageData),
+			content.id,
+			resolveMessageArgs(args ?? content.args, state, localData),
+		);
+	};
+
+	const prepareContent = (content: MessageContent, state: State): MessageContent => {
+		if (!isMessageRef(content)) return content;
+
+		return {
+			type: 'novely-message',
+			id: content.id,
+			args: resolveMessageArgs(content.args, state),
+		};
+	};
+
+	const resolvePreparedContent = (content: MessageContent): string => {
+		if (!isMessageRef(content)) return content;
+
+		return l10n.format(getLanguageFromStore(storageData), content.id, content.args as Record<string, unknown>);
+	};
+
+	const t = (id: string, lang: string | $Language, args?: MessageArgs) => {
+		const resolvedArgs = isFunction(args)
+			? args({
+					state: () => storageData.get().data,
+					data: storageData.get().data,
+					lang,
+				})
+			: args;
+
+		return l10n.format(lang as $Language, id, resolvedArgs);
 	};
 
 	// #region Preview Function
@@ -863,11 +928,11 @@ const novely = <
 	};
 
 	const getLanguageDisplayName = (lang: Lang) => {
-		const language = translation[lang as $Language];
+		const language = localization.locales[lang as $Language];
 
 		if (DEV && !language) {
 			throw new Error(
-				`Attempt to use unsupported language "${language}". Supported languages: ${languages.join(', ')}.`,
+				`Attempt to use unsupported language "${lang}". Supported languages: ${languages.join(', ')}.`,
 			);
 		}
 
@@ -902,21 +967,12 @@ const novely = <
 		return toArray(characters[character].emotions[emotion]).map(unwrapImageAsset);
 	};
 
-	const getCharacterName = (character: keyof $Characters): string => {
+	const getCharacterName = (character: keyof $Characters): MessageContent => {
 		const c = character;
 		const cs = characters;
-		const lang = getLanguageFromStore(storageData);
 
 		if (c && c in cs) {
-			const block = cs[c].name;
-
-			if (typeof block === 'string') {
-				return block;
-			}
-
-			if (lang in block) {
-				return block[lang];
-			}
+			return cs[c].name;
 		}
 
 		return String(c);
@@ -929,7 +985,7 @@ const novely = <
 			}
 
 			if (lang === prev.meta[0]) {
-				setDocumentLanguage(lang);
+				setDocumentLanguage(lang, getTextDirection(lang));
 				onLanguageChange?.(lang as $Language);
 			}
 
@@ -950,6 +1006,7 @@ const novely = <
 		exit,
 		back,
 		t,
+		resolve: resolvePreparedContent,
 		preview,
 		removeContext,
 		getStateFunction,
@@ -967,7 +1024,7 @@ const novely = <
 			getCharacterName,
 			getLanguage: () => getLanguageFromStore(storageData),
 			getStack: () => useStack(MAIN_CONTEXT_KEY),
-			templateReplace: (...args) => templateReplace(...args),
+			format: (content, state) => formatContent(content, undefined, state),
 		}),
 
 		getResourseType: getResourseTypeWrapper,
@@ -1181,7 +1238,7 @@ const novely = <
 
 			ctx.clearBlockingActions('dialog');
 
-			ctx.dialog(templateReplace(content, data), templateReplace(name, data), character, emotion, forward);
+			ctx.dialog(prepareContent(content, data), prepareContent(name, data), character, emotion, forward);
 		},
 		function({ ctx, push }, [fn]) {
 			const { restoring, goingBack, preview } = ctx.meta;
@@ -1250,8 +1307,8 @@ const novely = <
 
 				const imageValue = image ? unwrapImageAsset(image) : '';
 
-				return [templateReplace(content, data), active$, visible$, onSelectWrapped, imageValue] as [
-					string,
+				return [prepareContent(content, data), active$, visible$, onSelectWrapped, imageValue] as [
+					MessageContent,
 					Stored<boolean>,
 					Stored<boolean>,
 					() => void,
@@ -1267,7 +1324,7 @@ const novely = <
 
 			ctx.clearBlockingActions('choice');
 
-			ctx.choices(templateReplace(question, data), transformedChoices, (selected) => {
+			ctx.choices(prepareContent(question, data), transformedChoices, (selected) => {
 				if (!ctx.meta.preview) {
 					enmemory(ctx);
 				}
@@ -1353,7 +1410,7 @@ const novely = <
 		input({ ctx, data, forward }, [question, onInput, setup]) {
 			ctx.clearBlockingActions('input');
 
-			ctx.input(templateReplace(question, data), onInput, setup || noop, forward);
+			ctx.input(prepareContent(question, data), onInput, setup || noop, forward);
 		},
 		custom({ ctx, push }, [fn]) {
 			if (fn.requireUserAction) {
@@ -1366,11 +1423,15 @@ const novely = <
 			const result = handleCustomAction(ctx, fn, {
 				...ctx.custom(fn),
 				state,
+				data,
 				lang,
+				language,
+				direction,
 				getStack: useStack,
 				paused,
 				ticker: ticker.fork(),
-				templateReplace,
+				format: (content, args) => formatContent(content, args, state()),
+				localize,
 				request,
 			});
 
@@ -1416,7 +1477,8 @@ const novely = <
 			push();
 		},
 		text({ ctx, data, forward }, text) {
-			const string = text.map((content) => templateReplace(content, data)).join(' ');
+			const content = text.map((item) => prepareContent(item, data));
+			const string = content.map(resolvePreparedContent).join(' ');
 
 			if (DEV && string.length === 0) {
 				throw new Error(`Action Text was called with empty string or array`);
@@ -1424,7 +1486,7 @@ const novely = <
 
 			ctx.clearBlockingActions('text');
 
-			ctx.text(string, forward);
+			ctx.text(content, forward);
 		},
 		async exit({ ctx, data }) {
 			if (ctx.meta.restoring) return;
@@ -1562,27 +1624,6 @@ const novely = <
 		interacted = value ? interacted + 1 : 0;
 	};
 
-	/**
-	 * Replaces content inside of {{braces}}.
-	 */
-	const templateReplace = (content: TextContent<$Language, Data>, values?: Data) => {
-		const {
-			data,
-			meta: [lang],
-		} = storageData.get();
-
-		// Object to take values from
-		const obj = values || data;
-
-		// String
-		const str = flattenAllowedContent(!isFunction(content) && !isString(content) ? content[lang] : content, obj);
-
-		const t = translation[lang];
-		const pluralRules = (t.plural || t.actions) && new Intl.PluralRules(t.tag || lang);
-
-		return replaceTranslation(str, obj, t.plural, t.actions, pluralRules);
-	};
-
 	const data = ((value) => {
 		const _data = storageData.get().data;
 
@@ -1682,26 +1723,23 @@ const novely = <
 		 */
 		types: null as EngineTypes<$Language, $State, $Data, $Characters> | null,
 		/**
-		 * Replaces content inside {{braces}} using global data
-		 * @example
-		 * ```ts
-		 * data({ name: 'Alexei' })
-		 *
-		 * templateReplace('{{name}} is our hero')
-		 * templateReplace({
-		 *  en: (data) => 'Hello, ' + data.name
-		 * })
-		 * ```
+		 * Formats a message immediately using global data.
 		 */
-		templateReplace(content: TextContent<$Language, $Data>) {
-			return templateReplace(content as TextContent<$Language, Data>);
+		format(content: MessageContent, args?: MessageArgs) {
+			return formatContent(content, args);
 		},
 		/**
-		 * Same as `templateReplace` but uses state and requires explicitly providing it
+		 * Creates a message descriptor for reactive rendering.
 		 */
-		templateReplaceState(content: TextContent<$Language, $State>, state: State) {
-			return templateReplace(content as TextContent<$Language, State>, state);
+		localize(id: string, args?: MessageArgs) {
+			return localize(id, resolveMessageArgs(args, storageData.get().data));
 		},
+		/**
+		 * Current language and text direction.
+		 */
+		language,
+		direction,
+		setLanguage,
 		/**
 		 * Cancel data loading, hide UI, ignore page change events
 		 * Data updates still will work in case Novely already was loaded

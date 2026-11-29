@@ -1,11 +1,27 @@
 import type { Character } from './character';
+import type { MessageArgs, MessageContent, MessageRef } from './localization';
 import type { Context } from './renderer';
 import type { Derived } from './store';
 import type { Ticker } from './ticker';
-import type { Lang, NonEmptyRecord, NovelyAsset, Path, Save, State, StateFunction, Thenable } from './types';
+import type {
+	Data,
+	Lang,
+	NonEmptyRecord,
+	NovelyAsset,
+	Path,
+	Save,
+	State,
+	StateFunction,
+	TextDirection,
+	Thenable,
+} from './types';
 
 type ValidAction =
-	| ['choice', string | undefined, ...[string, unknown[], (() => boolean)?, (() => boolean)?, string?][]]
+	| [
+			'choice',
+			MessageContent | undefined,
+			...[MessageContent, unknown[], (() => boolean)?, (() => boolean)?, string?][],
+	  ]
 	| ['clear', Set<keyof DefaultActionProxy>?, Set<string>?, { music: Set<string>; sounds: Set<string> }?]
 	| ['condition', (state: State) => boolean, Record<string, ValidAction[]>]
 	| ['dialog', string | undefined, TextContent<string, State>, string | undefined]
@@ -25,7 +41,7 @@ type ValidAction =
 	| ['animateCharacter', string, number, ...string[]]
 	| ['wait', number | ((state: State) => number)]
 	| ['function', FunctionAction<string, State>]
-	| ['input', string, (meta: ActionInputOnInputMeta<string, State>) => void, ActionInputSetup?]
+	| ['input', MessageContent, (meta: ActionInputOnInputMeta<string, State>) => void, ActionInputSetup?]
 	| ['custom', CustomHandler<string, State>]
 	| ['vibrate', ...number[]]
 	| ['next']
@@ -37,10 +53,7 @@ type ValidAction =
 
 type Story = Record<string, ValidAction[]>;
 
-type TextContent<L extends string, S extends State> =
-	| string
-	| ((state: S) => string)
-	| Record<L, string | ((state: S) => string)>;
+type TextContent<L extends string, S extends State> = MessageContent;
 
 type FunctionableValue<T> = T | (() => T);
 
@@ -100,30 +113,35 @@ type CustomHandlerFunctionParameters<L extends string, S extends State> = {
 	contextKey: string;
 
 	/**
-	 * Function to work with custom action's state
+	 * Global persistent game data shared between saves.
+	 */
+	data: StateFunction<Data>;
+
+	/**
+	 * Runtime data belonging to this custom-action instance.
 	 *
 	 * @example
 	 * ```ts
 	 * type Data = { name: string };
 	 *
-	 * const handler: CustomHandler = async ({ data }) => {
-	 *   const _data = data<Data>();
+	 * const handler: CustomHandler = async ({ localData }) => {
+	 *   const _data = localData<Data>();
 	 *
 	 *   if (!_data.name) {
 	 *     _data.name = 'Mr. Crabs'
 	 *   }
 	 *
-	 *   data<Data>().name // 'Mr. Crabs'
+	 *   localData<Data>().name // 'Mr. Crabs'
 	 *
-	 *   data<Data>() == _data // true
+	 *   localData<Data>() == _data // true
 	 *
 	 *   // passing object will replace object
-	 *   data<Data>({ name: 'Mr. Crabs' })
-	 *   data<Data>() == _data // false
+	 *   localData<Data>({ name: 'Mr. Crabs' })
+	 *   localData<Data>() == _data // false
 	 * }
 	 * ```
 	 */
-	data: CustomHandlerGetResultDataFunction;
+	localData: CustomHandlerGetResultDataFunction;
 
 	/**
 	 * Function to access data stored at specific key.
@@ -215,16 +233,24 @@ type CustomHandlerFunctionParameters<L extends string, S extends State> = {
 	lang: L;
 
 	/**
-	 * Function to replace template content
-	 *
-	 * @example
-	 * ```ts
-	 * const handler: CustomHandler = async ({ state, templateReplace }) => {
-	 *   const text = templateReplace({ en: '' }, state())
-	 * }
-	 * ```
+	 * Formats a message immediately using the current language.
 	 */
-	templateReplace: (content: TextContent<L, State>, values?: State) => string;
+	format: (content: MessageContent, args?: MessageArgs) => string;
+
+	/**
+	 * Creates a message descriptor which can be retranslated when the language changes.
+	 */
+	localize: (id: string, args?: MessageArgs) => MessageRef;
+
+	/**
+	 * Reactive current language.
+	 */
+	language: Derived<L>;
+
+	/**
+	 * Reactive text direction for the current language.
+	 */
+	direction: Derived<TextDirection>;
 
 	/**
 	 * Is game currently paused

@@ -1,4 +1,13 @@
-import type { Character, Data, Lang, NovelyAsset, State, EngineTypes, ValidAction } from '@novely/core';
+import type {
+	Character,
+	Data,
+	Lang,
+	MessageContent,
+	NovelyAsset,
+	State,
+	EngineTypes,
+	ValidAction,
+} from '@novely/core';
 
 type Attributes<BaseKeys extends string = string> = Record<
 	string,
@@ -87,7 +96,7 @@ type ClothingData<BaseKeys extends string, Attribs extends Attributes<BaseKeys>>
 type CreateActionsFN<BaseKeys extends string, Attribs extends Attributes<BaseKeys>> = {
 	<Engine extends EngineInstance>(
 		engine: Engine,
-		options: AllOptions<NoInfer<Engine['types']>, NoInfer<BaseKeys>, NoInfer<Attribs>>,
+		options: AllOptions<NoInfer<BaseKeys>, NoInfer<Attribs>>,
 	): {
 		showBasePicker: (options?: ShowPickerOptionsBase) => ValidAction;
 		showAttributePicker: (options: ShowPickerOptionsAttribute<Attribs>) => ValidAction;
@@ -104,7 +113,7 @@ type Entries<T> = T extends Record<infer T, infer K> ? [T, K][] : never;
 
 type DefaultEngineTypes = EngineTypes<Lang, State, Data, Record<string, Character>>;
 
-type AllOptions<TE extends DefaultEngineTypes, BaseKeys extends string, Attribs extends Attributes<BaseKeys>> = {
+type AllOptions<BaseKeys extends string, Attribs extends Attributes<BaseKeys>> = {
 	/**
 	 * Character ID
 	 */
@@ -119,52 +128,20 @@ type AllOptions<TE extends DefaultEngineTypes, BaseKeys extends string, Attribs 
 	defaultAttributes: {
 		[Attribute in keyof Attribs]: keyof Attribs[Attribute] & string;
 	};
-	/**
-	 * Translation
-	 */
-	translation: {
-		[Language in NonNullable<TE['l']>]: {
-			/**
-			 * Attribute items translations
-			 */
-			attributes: {
-				[Attribute in keyof Attribs]: {
-					[Variant in keyof Attribs[Attribute]]: string;
-				};
-			};
-			/**
-			 * Base translations
-			 */
-			base: {
-				[Base in BaseKeys]: string;
-			};
-			/**
-			 * Title translations
-			 */
-			title: {
-				base: string;
-				attributes: {
-					[Attribute in keyof Attribs]: string;
-				};
-			};
-			/**
-			 * Translation of UI components
-			 */
-			ui: {
-				variants: string;
-				slidesControl: string;
-				prevSlide: string;
-				nextSlide: string;
-				sumbit: string;
-				buy: string;
-			};
-		};
-	};
+};
+
+type PickerUiMessages = {
+	variants: MessageContent;
+	slidesControl: MessageContent;
+	prevSlide: MessageContent;
+	nextSlide: MessageContent;
+	submit: MessageContent;
+	buy: MessageContent;
 };
 
 type AllThis = {
 	clothingData: ClothingData<string, Attributes>;
-	options: AllOptions<DefaultEngineTypes, string, Attributes>;
+	options: AllOptions<string, Attributes>;
 };
 
 type EmotionObject = {
@@ -215,7 +192,7 @@ type ShowPickerOptionsBase = ShowPickerBuyFunctions;
 
 type EngineInstance = {
 	action: Record<string, (...args: any[]) => ValidAction>;
-	types: DefaultEngineTypes;
+	types: DefaultEngineTypes | null;
 };
 
 export type {
@@ -227,6 +204,7 @@ export type {
 	EmotionObject,
 	AllOptions,
 	AllThis,
+	PickerUiMessages,
 	DefaultEngineTypes,
 	InternalShowPickerOptions,
 	ShowPickerOptionsAttribute,

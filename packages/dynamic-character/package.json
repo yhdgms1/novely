@@ -1,6 +1,6 @@
 {
 	"name": "@novely/dynamic-character",
-	"version": "0.8.0",
+	"version": "0.9.0",
 	"keywords": [
 		"novely"
 	],
@@ -19,13 +19,23 @@
 		"url": "git+https://github.com/yhdgms1/novely.git"
 	},
 	"files": [
-		"dist/*"
+		"dist/*",
+		"locales/*"
 	],
 	"type": "module",
 	"sideEffects": false,
 	"main": "./dist/index.js",
 	"module": "./dist/index.js",
 	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./locales/*": "./locales/*",
+		"./style.css": "./dist/style.css",
+		"./package.json": "./package.json"
+	},
 	"publishConfig": {
 		"access": "public"
 	},

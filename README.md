@@ -16,19 +16,22 @@ You can see working demo [here](https://novely-demo.deno.dev/)
 
 ## Documentation and Getting Started
 
-You can find documentation on the [website](https://novely.deno.dev/guide/getting-started.html).
+You can find documentation on the [website](https://novely.deno.dev/guide/getting-started.html). See [MIGRATION.md](./MIGRATION.md) for the Fluent and `.novely` migration.
 
 ## Examples
 
 ```ts
 import { createRenderer } from '@novely/solid-renderer';
-import { novely, EN } from '@novely/core';
+import { localize, novely } from '@novely/core';
+import coreEn from '@novely/core/locales/en.ftl?raw';
+import en from './locales/en.ftl?raw';
 
 const engine = novely({
 	renderer: createRenderer().renderer,
-	translation: {
-		en: {
-			internal: EN,
+	localization: {
+		defaultLocale: 'en',
+		locales: {
+			en: { resources: [coreEn, en] },
 		},
 	},
 	characters: {
@@ -46,9 +49,15 @@ engine.script({
 	start: [
 		engine.action.showBackground('./school.png'),
 		engine.action.showCharacter('Natsuki', 'happy'),
-		engine.action.dialog('Natsuki', 'Whoa! I am very happy to see you!'),
+		engine.action.dialog('Natsuki', localize('natsuki-happy')),
 	],
 });
+```
+
+`locales/en.ftl`:
+
+```ftl
+natsuki-happy = Whoa! I am very happy to see you!
 ```
 
 ## License

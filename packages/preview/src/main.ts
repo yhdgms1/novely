@@ -1,16 +1,17 @@
 import {
 	TypesFromEngine,
 	CustomHandler,
-	EN,
-	RU,
 	Story,
 	TextContent,
 	asset,
 	extendAction,
+	localize,
 	novely,
 	pauseOnBlur,
 	storageAdapterLocal,
 } from '@novely/core';
+import coreEn from '@novely/core/locales/en.ftl?raw';
+import coreRu from '@novely/core/locales/ru.ftl?raw';
 import { createRenderer } from '@novely/solid-renderer';
 
 import { showParticles } from '@novely/particles';
@@ -19,6 +20,11 @@ import { snow } from './particles';
 import '@novely/moment-presser/style.css';
 import { createMomentPresser } from '@novely/moment-presser';
 import type { CreateMomentPresserOptions } from '@novely/moment-presser';
+import momentPresserEn from '@novely/moment-presser/locales/en.ftl?raw';
+import momentPresserRu from '@novely/moment-presser/locales/ru.ftl?raw';
+
+import en from './locales/en.ftl?raw';
+import ru from './locales/ru.ftl?raw';
 
 import lily_ok_png from './assets/lily.png';
 import outdoor_png from './assets/outdoor.png';
@@ -26,6 +32,8 @@ import green from './assets/green.png';
 import orange from './assets/orange.png';
 
 import { generateEmotions } from '@novely/dynamic-character';
+import dynamicCharacterEn from '@novely/dynamic-character/locales/en.ftl?raw';
+import dynamicCharacterRu from '@novely/dynamic-character/locales/ru.ftl?raw';
 
 generateEmotions;
 
@@ -44,7 +52,7 @@ const { renderer } = createRenderer({
 });
 
 const storage = storageAdapterLocal({
-	key: 'askd2192n',
+	key: '29112026',
 });
 
 const outdoor = asset(outdoor_png);
@@ -56,20 +64,14 @@ const engine = novely({
 
 	characters: {
 		Lily: {
-			name: {
-				ru: 'Лилия',
-				en: 'Lily',
-			},
+			name: localize('character-lily-name'),
 			color: '#ed5c87',
 			emotions: {
 				ok: [asset(lily_ok_png)],
 			},
 		},
 		You: {
-			name: {
-				ru: 'Ты',
-				en: 'You',
-			},
+			name: localize('character-you-name'),
 			color: '#000000',
 			emotions: {},
 		},
@@ -79,28 +81,14 @@ const engine = novely({
 		Lily: 'ok',
 	},
 
-	translation: {
-		ru: {
-			internal: RU,
-			plural: {
-				years: {
-					zero: 'лет',
-					one: 'год',
-					few: 'года',
-					many: 'лет',
-				},
+	localization: {
+		defaultLocale: 'en',
+		locales: {
+			en: {
+				resources: [coreEn, en, momentPresserEn, dynamicCharacterEn],
 			},
-		},
-		en: {
-			internal: EN,
-			plural: {
-				years: {
-					zero: 'years',
-					one: 'year',
-					few: 'years',
-					many: 'years',
-					other: 'years',
-				},
+			ru: {
+				resources: [coreRu, ru, momentPresserRu, dynamicCharacterRu],
 			},
 		},
 	},
@@ -176,15 +164,7 @@ const action = extendAction(engine.action, {
 	},
 	momentPresser: (onPressed: CreateMomentPresserOptions<Types>['onPressed']) => {
 		const momentPresser = createMomentPresser<Types>({
-			onPressed: onPressed,
-			translation: {
-				ru: {
-					stop: 'Стоп',
-				},
-				en: {
-					stop: 'Stop',
-				},
-			},
+			onPressed,
 		});
 
 		return ['custom', momentPresser];
@@ -225,27 +205,12 @@ false &&
 			action.particles(snow),
 			action.showBackground(outdoor),
 			action.playMusic(sakura_girl),
-			action.say('Lily', {
-				en: 'Hello',
-				ru: 'Привет',
-			}),
-			action.say('Lily', {
-				en: 'Hello 2',
-				ru: 'Привет 2',
-			}),
-			action.say('Lily', {
-				en: 'Hello 3',
-				ru: 'Привет 3',
-			}),
+			action.say('Lily', localize('hello-1')),
+			action.say('Lily', localize('hello-2')),
+			action.say('Lily', localize('hello-3')),
 			action.momentPresser((_, state) => console.log(state)),
-			action.say('Lily', {
-				en: 'Hello 4',
-				ru: 'Привет 5',
-			}),
-			action.say('Lily', {
-				en: 'Hello 5',
-				ru: 'Привет 5',
-			}),
+			action.say('Lily', localize('hello-4')),
+			action.say('Lily', localize('hello-5')),
 			action.end(),
 		],
 	});
@@ -254,55 +219,25 @@ true &&
 	engine.script({
 		start: [
 			action.next(),
-			action.text({
-				en: 'You wake up, but do not see your keyboard anymore, instead...',
-				ru: 'Вы просыпаетесь, но больше не видите своей клавиатуры, вместо неё...',
-			}),
+			action.text(localize('story-wake-up')),
 			action.playMusic(music),
 			action.particles(snow),
 			action.showBackground(outdoor),
 			action.showCharacter('Lily', 'ok', '', 'opacity: var(--character-Lily-opacity, 1)'),
-			action.talk('Lily', {
-				en: 'Hii~',
-				ru: 'Привет!',
-			}),
-			action.talk('Lily', {
-				en: 'Iʼm going to tell you about the Novely engine',
-				ru: 'Я расскажу тебе про движок Novely',
-			}),
-			action.say('You', {
-				en: 'Great, something new. What kind of features does it offer?',
-				ru: 'Отлично, что-то новое. Какие возможности он дает?',
-			}),
+			action.talk('Lily', localize('story-lily-hi')),
+			action.talk('Lily', localize('story-lily-intro')),
+			action.say('You', localize('story-you-question')),
 			action.animateCharacter('Lily', 'animate__animated animate__pulse'),
-			action.say('Lily', {
-				en: 'Novely has many features: multi-language support, TypeScript support, and it is open source, multi-platform and lightweight.',
-				ru: 'У Novely есть много преимуществ: поддержка нескольких языков, типизация на TypeScript, открытый исходный код, мультплатформенность и легковесность.',
-			}),
+			action.say('Lily', localize('story-lily-features')),
 			action.animateCharacter('Lily', 'animate__animated animate__pulse'),
-			action.say('Lily', {
-				en: 'As a result, it can be used to create interactive stories and short stories with a minimum of effort.',
-				ru: 'В итоге с его помощью можно создавать интерактивные истории и новеллы с минимумом усилий.',
-			}),
-			action.say('You', {
-				en: 'Sounds promising. How easy is it to use?',
-				ru: 'Звучит многообещающе. Насколько просто им пользоваться?',
-			}),
+			action.say('Lily', localize('story-lily-result')),
+			action.say('You', localize('story-you-ease')),
 			action.animateCharacter('Lily', 'animate__animated animate__pulse'),
-			action.say('Lily', {
-				en: "The Novely API is very simple and intuitive, so even a little programming experience is enough to start creating visual novels. And once you've studied the documentation, you'll get the hang of it!",
-				ru: 'API Novely очень простой и интуитивный, так что даже небольшой опыт в программировании подойдёт чтобы начать создавать визуальные новеллы. А уж после изучения документации всё получится!',
-			}),
+			action.say('Lily', localize('story-lily-api')),
 			action.animateCharacter('Lily', 'animate__animated animate__pulse'),
-			action.say('Lily', {
-				en: 'By the way, how old are you?',
-				ru: 'Кстати, сколько тебе лет?',
-			}),
+			action.say('Lily', localize('story-lily-age-question')),
 			action.input(
-				{
-					en: 'Enter youʼr age',
-					ru: 'Введите ваш возраст',
-				},
+				localize('story-age-input'),
 				({ input, error, state }) => {
 					error(input.validationMessage);
 					state({ age: input.valueAsNumber });
@@ -314,14 +249,13 @@ true &&
 				},
 			),
 			action.animateCharacter('Lily', 'animate__animated animate__pulse'),
-			action.say('Lily', {
-				en: "Ah, {{age}} {{age@years}} old? It's a wonderful age",
-				ru: 'Ох, {{age}} {{age@years}}? Это прекрасный возраст',
-			}),
-			action.text({
-				en: 'The End',
-				ru: 'Конец',
-			}),
+			action.say(
+				'Lily',
+				localize('story-age-response', ({ state }) => ({
+					age: state().age,
+				})),
+			),
+			action.text(localize('story-end')),
 			action.end(),
 		],
 	});
@@ -334,10 +268,7 @@ false &&
 				'(orientation: landscape)': 'green',
 				all: 'blue',
 			}),
-			action.text({
-				en: 'Click to continue',
-				ru: 'Нажмите, чтобы продолжить',
-			}),
+			action.text(localize('story-click-to-continue')),
 			action.showBackground('hotpink'),
 		],
 	});
@@ -398,10 +329,7 @@ false &&
 				['', [action.function(() => console.log('#3'))], undefined, undefined, undefined, lily_ok_png],
 				['', [action.function(() => console.log('#4'))], undefined, undefined, undefined, lily_ok_png],
 			),
-			action.say('Lily', {
-				en: "So what's your name?",
-				ru: 'Так как зовут тебя?',
-			}),
+			action.say('Lily', localize('story-lily-name-question')),
 			// todo: find out why two action above are needed for automatic `end` to work
 			action.end(),
 		],
@@ -477,32 +405,47 @@ false &&
 			action.showBackground(outdoor),
 			action.voice(narrator0000),
 			action.text('Water, earth, fire, air. Long ago the four nations lived together in harmony'),
-			action.say('Lily', 'Current: {{current}}'),
+			action.say(
+				'Lily',
+				localize('story-current', ({ state }) => ({ current: state().current })),
+			),
 			action.function(({ state, restoring, goingBack }) => {
 				if (!restoring && !goingBack) {
 					state({ current: state().current + 1 });
 				}
 			}),
-			action.say('Lily', 'Current: {{current}}'),
+			action.say(
+				'Lily',
+				localize('story-current', ({ state }) => ({ current: state().current })),
+			),
 			action.function(({ state, restoring, goingBack }) => {
 				if (!restoring && !goingBack) {
 					state({ current: state().current + 1 });
 				}
 			}),
-			action.say('Lily', 'Current: {{current}}'),
+			action.say(
+				'Lily',
+				localize('story-current', ({ state }) => ({ current: state().current })),
+			),
 			action.function(({ state, restoring, goingBack }) => {
 				if (!restoring && !goingBack) {
 					state({ current: state().current + 1 });
 				}
 			}),
 			action.voice(narrator0000),
-			action.say('Lily', 'Current: {{current}}'),
+			action.say(
+				'Lily',
+				localize('story-current', ({ state }) => ({ current: state().current })),
+			),
 			action.function(({ state, restoring, goingBack }) => {
 				if (!restoring && !goingBack) {
 					state({ current: state().current + 1 });
 				}
 			}),
-			action.say('Lily', 'Current: {{current}}'),
+			action.say(
+				'Lily',
+				localize('story-current', ({ state }) => ({ current: state().current })),
+			),
 			action.function(({ state, restoring, goingBack }) => {
 				if (!restoring && !goingBack) {
 					state({ current: state().current + 1 });

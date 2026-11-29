@@ -1,4 +1,4 @@
-import type { CustomHandler, NovelyScreen, Stored } from '@novely/core';
+import type { CustomHandler, MessageContent, NovelyScreen, Stored } from '@novely/core';
 import type { Store } from 'solid-js';
 import { createStore, flush } from 'solid-js';
 
@@ -11,7 +11,7 @@ type WithActionVisibility = {
 };
 
 type Labelled = {
-	label: string;
+	label: MessageContent;
 };
 
 type ContextStateBackground = {
@@ -38,13 +38,13 @@ type ContextStateCustomHandlers = {
 };
 
 type ContextStateText = Disposable & {
-	content: string;
+	content: MessageContent[];
 };
 
 type ContextStateDialog = Disposable &
 	WithActionVisibility & {
-		content: string;
-		name: string;
+		content: MessageContent;
+		name: MessageContent;
 		miniature: {
 			character?: string;
 			emotion?: string;
@@ -62,7 +62,7 @@ type ContextStateInput = Disposable &
 type ContextStateChoice = WithActionVisibility &
 	Labelled & {
 		choices: [
-			title: string,
+			title: MessageContent,
 			active: Stored<boolean>,
 			visible: Stored<boolean>,
 			onselect: () => void,
@@ -130,7 +130,7 @@ const getDefaultContextState = (): ContextState => {
 			visible: false,
 		},
 		text: {
-			content: '',
+			content: [],
 		},
 		custom: {},
 		meta: {

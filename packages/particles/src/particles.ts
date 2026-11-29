@@ -32,7 +32,13 @@ const withDefault = (options: ParticlesOptions) => {
 };
 
 const showParticles = function (this: ParticlesThis, options: ParticlesOptions): CustomHandler {
-	const handler: CustomHandler = async ({ clear, data, getDomNodes, paused, flags: { goingBack, preview } }) => {
+	const handler: CustomHandler = async ({
+		clear,
+		localData,
+		getDomNodes,
+		paused,
+		flags: { goingBack, preview },
+	}) => {
 		if (preview) return;
 
 		const { loadSlim, tsParticles } = await this.getParticles();
@@ -53,7 +59,7 @@ const showParticles = function (this: ParticlesThis, options: ParticlesOptions):
 		// Remove previous instance
 		clear(() => {
 			// Get the instance
-			const { instance, unsubscribe } = data<Data>();
+			const { instance, unsubscribe } = localData<Data>();
 
 			if (!instance) return;
 
@@ -65,11 +71,11 @@ const showParticles = function (this: ParticlesThis, options: ParticlesOptions):
 				unsubscribe();
 			}
 
-			// Empty the `data`
-			data({});
+			// Empty the runtime data
+			localData({});
 		});
 
-		const _data = data<Data>();
+		const _data = localData<Data>();
 
 		const optionsEqual = _data.options === options;
 		const instancePresent = Boolean(_data.instance);
@@ -103,7 +109,7 @@ const showParticles = function (this: ParticlesThis, options: ParticlesOptions):
 				} catch {}
 			});
 
-			data<Data>({ instance, options, unsubscribe });
+			localData<Data>({ instance, options, unsubscribe });
 		};
 
 		/**
@@ -120,13 +126,13 @@ const showParticles = function (this: ParticlesThis, options: ParticlesOptions):
 };
 
 const hideParticles = () => {
-	const handler: CustomHandler = ({ data, remove, flags: { preview } }) => {
+	const handler: CustomHandler = ({ localData, remove, flags: { preview } }) => {
 		if (preview) return;
 
 		/**
 		 * Get the instance
 		 */
-		const { instance } = data<Data>();
+		const { instance } = localData<Data>();
 
 		/**
 		 * Destroy it

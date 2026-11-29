@@ -1,11 +1,12 @@
 import { useData } from '$context';
+import type { MessageContent } from '@novely/core';
 import { Show } from 'solid-js';
 import type { VoidComponent } from 'solid-js';
 
 type DialogNameProps = {
 	character?: string;
-	name: string;
-	mood: string;
+	name: MessageContent;
+	mood: MessageContent;
 };
 
 const DialogName: VoidComponent<DialogNameProps> = (props) => {
@@ -14,6 +15,9 @@ const DialogName: VoidComponent<DialogNameProps> = (props) => {
 	const color = () => {
 		return props.character ? data.options.getCharacterColor(props.character) : '#000';
 	};
+
+	const name = () => data.resolve(props.name);
+	const mood = () => data.resolve(props.mood);
 
 	return (
 		<div
@@ -24,16 +28,16 @@ const DialogName: VoidComponent<DialogNameProps> = (props) => {
 				visibility: props.character ? 'visible' : 'hidden',
 			}}
 		>
-			{props.name || <>&#8197;</>}
+			{name() || <>&#8197;</>}
 
-			<Show when={props.mood}>
-				{(mood) => {
+			<Show when={mood()}>
+				{(resolvedMood) => {
 					return (
 						<>
 							&nbsp;
 							<span class="action-dialog-mood-separator">&#10022;</span>
 							&nbsp;
-							{mood()}
+							{resolvedMood()}
 						</>
 					);
 				}}

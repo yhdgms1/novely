@@ -10,67 +10,72 @@ Will give a way to dynamically dress characters.
 
 ```ts
 import { generateEmotions } from '@novely/dynamic-character';
-import '@novely/dynamic-character/dist/style.css';
+import dynamicCharacterEn from '@novely/dynamic-character/locales/en.ftl?raw';
+import dynamicCharacterRu from '@novely/dynamic-character/locales/ru.ftl?raw';
+import '@novely/dynamic-character/style.css';
 ```
 
 ```ts
-import { novely, asset, EN } from '@novely/core';
+import { novely, asset } from '@novely/core';
+import { createRenderer } from '@novely/solid-renderer';
 
 import You_female from './assets/You-female-body.png';
-import You_female_bottoms__shorts from './assets/You-female-bottoms--shorts.png'
-import You_female_bottoms__jeans from './assets/You-female-bottoms--jeans.png'
+import You_female_bottoms__shorts from './assets/You-female-bottoms--shorts.png';
+import You_female_bottoms__jeans from './assets/You-female-bottoms--jeans.png';
 import You_female_tops__pink_tshirt from './assets/You-female-tops--pink-t-shirt.png';
 import You_female_tops__white_tshirt from './assets/You-female-tops--white-t-shirt.png';
 
 import You_male from './assets/You-male-body.png';
-import You_male_bottoms__shorts from './assets/You-male-bottoms--shorts.png'
-import You_male_bottoms__jeans from './assets/You-male-bottoms--jeans.png'
+import You_male_bottoms__shorts from './assets/You-male-bottoms--shorts.png';
+import You_male_bottoms__jeans from './assets/You-male-bottoms--jeans.png';
 import You_male_tops__pink_tshirt from './assets/You-male-tops--pink-t-shirt.png';
 import You_male_tops__white_tshirt from './assets/You-male-tops--white-t-shirt.png';
 
 const { emotions: emotionsYou, createActions: createActionsYou } = generateEmotions({
 	base: {
 		male: asset(You_male),
-		female: asset(You_female)
+		female: asset(You_female),
 	},
 	attributes: {
 		bottoms: {
 			shorts: {
 				female: asset(You_female_bottoms__shorts),
-				male: asset(You_male_bottoms__shorts)
+				male: asset(You_male_bottoms__shorts),
 			},
 			jeans: {
 				female: asset(You_female_bottoms__jeans),
-				male: asset(You_male_bottoms__jeans)
-			}
+				male: asset(You_male_bottoms__jeans),
+			},
 		},
 		tops: {
 			pink: {
 				male: asset(You_male_tops__pink_tshirt),
-				female: asset(You_female_tops__pink_tshirt)
+				female: asset(You_female_tops__pink_tshirt),
 			},
 			white: {
 				male: asset(You_male_tops__white_tshirt),
-				female: asset(You_female_tops__white_tshirt)
-			}
-		}
-	}
+				female: asset(You_female_tops__white_tshirt),
+			},
+		},
+	},
 });
 
+const { renderer } = createRenderer();
+
 const engine = novely({
-	...,
-	translation: {
-		en: {
-			internal: EN
-		}
+	renderer,
+	localization: {
+		defaultLocale: 'en',
+		locales: {
+			en: { resources: [dynamicCharacterEn] },
+			ru: { resources: [dynamicCharacterRu] },
+		},
 	},
 	characters: {
 		You: {
-			name: {
-				en: 'You',
-			},
+			name: 'You',
 			color: '#000000',
-			emotions: emotionsYou
+			emotions: emotionsYou,
 		},
 	},
 });
@@ -80,42 +85,8 @@ const dynamicYou = createActionsYou(engine, {
 	defaultBase: 'male',
 	defaultAttributes: {
 		bottoms: 'jeans',
-		tops: 'white'
+		tops: 'white',
 	},
-	translation: {
-		en: {
-			title: {
-				base: 'Body',
-				attributes: {
-					bottoms: 'Bottoms',
-					tops: 'Tops'
-				}
-			},
-			base: {
-				male: 'Male',
-				female: 'Female'
-			},
-			attributes: {
-				bottoms: {
-					jeans: 'Jeans',
-					shorts: 'Shorts'
-				},
-				tops: {
-					pink: 'Pink t-shirt',
-					white: 'White t-shirt'
-				}
-			},
-			ui: {
-				variants: 'Options',
-				slidesControl: 'Slides Control',
-				prevSlide: 'Previous',
-				nextSlide: 'Next',
-				sumbit: 'Submit',
-				sumbit: 'Submit',
-				buy: 'Buy'
-			}
-		}
-	}
 });
 
 engine.script({
@@ -129,9 +100,33 @@ engine.script({
 		// Show the character
 		dynamicYou.showCharacter(),
 		// Admire the appearance :)
-		engine.action.say("You", "Mirror, Mirror on the Wall, Who’s the Fairest of Them All?"),
-		engine.action.end()
-	]
-})
-
+		engine.action.say('You', 'Mirror, Mirror on the Wall, Who’s the Fairest of Them All?'),
+		engine.action.end(),
+	],
+});
 ```
+
+## Localization
+
+Picker labels use namespaced Fluent messages, so `createActions` no longer accepts a per-language `translation` tree. Import `@novely/dynamic-character/locales/en.ftl?raw` and/or `ru.ftl?raw` and register them in the corresponding `novely` localization resources, as shown above.
+
+| Message ID                                   | Arguments                |
+| -------------------------------------------- | ------------------------ |
+| `novely-dynamic-character-picker-title-base` | None                     |
+| `novely-dynamic-character-attribute-label`   | `$attribute`             |
+| `novely-dynamic-character-base`              | `$base`                  |
+| `novely-dynamic-character-variant`           | `$attribute`, `$variant` |
+| `novely-dynamic-character-ui-variants`       | None                     |
+| `novely-dynamic-character-ui-slides-control` | None                     |
+| `novely-dynamic-character-ui-prev-slide`     | None                     |
+| `novely-dynamic-character-ui-next-slide`     | None                     |
+| `novely-dynamic-character-ui-submit`         | None                     |
+| `novely-dynamic-character-ui-buy`            | None                     |
+
+The built-in resources translate the common `male`, `female`, `bottoms`, and `tops` example variants. Other base, attribute, and variant keys are displayed as their raw keys. Customize labels with Fluent overrides; for example:
+
+```ftl
+novely-dynamic-character-ui-submit = Apply
+```
+
+The base and variant messages use Fluent select expressions, so an override can add translated branches for your own keys while retaining a fallback. All picker text, including accessibility labels, updates reactively when the language changes.
