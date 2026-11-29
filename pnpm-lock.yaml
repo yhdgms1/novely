@@ -69,12 +69,12 @@ importers:
       '@novely/core':
         specifier: workspace:*
         version: link:../../core
+      '@novely/reset':
+        specifier: workspace:*
+        version: link:../../reset
       '@novely/solid-renderer':
         specifier: workspace:*
         version: link:../../solid-renderer
-      modern-normalize:
-        specifier: ~3.0.1
-        version: 3.0.1
     devDependencies:
       '@novely/vite-plugin-novely':
         specifier: workspace:*
@@ -172,15 +172,15 @@ importers:
       '@novely/particles':
         specifier: workspace:*
         version: link:../particles
+      '@novely/reset':
+        specifier: workspace:*
+        version: link:../reset
       '@novely/solid-renderer':
         specifier: workspace:*
         version: link:../solid-renderer
       animate.css:
         specifier: ^4.1.1
         version: 4.1.1
-      modern-normalize:
-        specifier: ~3.0.1
-        version: 3.0.1
     devDependencies:
       '@novely/vite-plugin-novely':
         specifier: workspace:^
@@ -191,6 +191,8 @@ importers:
       vite:
         specifier: ^8.4.0
         version: 8.4.0(@types/node@24.0.7)
+
+  packages/reset: {}
 
   packages/solid-renderer:
     dependencies:
@@ -1228,10 +1230,6 @@ packages:
     resolution: {integrity: sha512-/vlFKAoH5Cgt3Ie+JLhRbwOsCQePABiU3tJ1egGvyQ+33R/vcwM2Zl2QR/LzjsBeItPt3oSVXapn+m4nQDvpzw==}
     engines: {node: '>=14'}
 
-  modern-normalize@3.0.1:
-    resolution: {integrity: sha512-VqlMdYi59Uch6fnUPxnpijWUQe+TW6zeWCvyr6Mb7JibheHzSuAAoJi2c71ZwIaWKpECpGpYHoaaBp6rBRr+/g==}
-    engines: {node: '>=6'}
-
   mri@1.2.0:
     resolution: {integrity: sha512-tzzskb3bG8LvYGFF/mDTpq3jpI6Q9wc3LEmBaghu+DdCssd1FakN7Bc0hVNmEyGq1bq3RgfkCb3cmQLpNPOroA==}
     engines: {node: '>=4'}
@@ -2190,8 +2188,6 @@ snapshots:
       lightningcss-win32-x64-msvc: 1.33.0
 
   lilconfig@3.1.3: {}
-
-  modern-normalize@3.0.1: {}
 
   mri@1.2.0: {}
 

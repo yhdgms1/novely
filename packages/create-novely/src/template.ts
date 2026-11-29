@@ -1,9 +1,11 @@
 import corePackage from '../../core/package.json';
+import resetPackage from '../../reset/package.json';
 import rendererPackage from '../../solid-renderer/package.json';
 import vitePluginPackage from '../../vite-plugin-novely/package.json';
 
 const workspaceVersions = {
 	'@novely/core': corePackage.version,
+	'@novely/reset': resetPackage.version,
 	'@novely/solid-renderer': rendererPackage.version,
 	'@novely/vite-plugin-novely': vitePluginPackage.version,
 } as const;

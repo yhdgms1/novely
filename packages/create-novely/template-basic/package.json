@@ -9,8 +9,8 @@
 	},
 	"dependencies": {
 		"@novely/core": "workspace:*",
-		"@novely/solid-renderer": "workspace:*",
-		"modern-normalize": "~3.0.1"
+		"@novely/reset": "workspace:*",
+		"@novely/solid-renderer": "workspace:*"
 	},
 	"devDependencies": {
 		"@novely/vite-plugin-novely": "workspace:*",

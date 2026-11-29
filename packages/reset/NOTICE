@@ -1,0 +1,18 @@
+@novely/reset
+
+This package contains a modified version of Tailwind CSS preflight.css:
+https://github.com/tailwindlabs/tailwindcss/blob/main/packages/tailwindcss/preflight.css
+
+Upstream copyright:
+Copyright (c) Tailwind Labs, Inc.
+
+Upstream license:
+MIT License
+
+Modifications:
+- Removed Tailwind's --theme(...) functions.
+- Removed Tailwind-specific --default-* and --tw-* variable references.
+- Replaced those values with standard CSS font stacks and reset declarations.
+- Added package metadata and documentation.
+
+The MIT license and copyright notice are preserved in the LICENSE file.

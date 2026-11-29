@@ -1,0 +1,43 @@
+{
+	"name": "@novely/reset",
+	"version": "0.1.0",
+	"description": "CSS reset based on Tailwind CSS preflight",
+	"keywords": [
+		"css",
+		"novely",
+		"preflight",
+		"reset"
+	],
+	"homepage": "https://github.com/yhdgms1/novely/tree/main/packages/reset",
+	"bugs": {
+		"url": "https://github.com/yhdgms1/novely/issues"
+	},
+	"license": "MIT",
+	"author": {
+		"name": "Artem Schukin",
+		"url": "https://github.com/yhdgms1"
+	},
+	"contributors": [],
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/yhdgms1/novely.git"
+	},
+	"files": [
+		"style.css",
+		"LICENSE",
+		"NOTICE"
+	],
+	"type": "module",
+	"sideEffects": [
+		"**/*.css"
+	],
+	"exports": {
+		".": "./style.css",
+		"./style.css": "./style.css",
+		"./package.json": "./package.json"
+	},
+	"publishConfig": {
+		"access": "public",
+		"tag": "latest"
+	}
+}
