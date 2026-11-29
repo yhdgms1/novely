@@ -2,5 +2,5 @@
 @import '@novely/solid-renderer/dist/style.css';
 
 :root {
-	--novely-root-background-image: url('./assets/outdoor.png');
+	--novely-root-background-image: url('./assets/outdoor.jpg');
 }

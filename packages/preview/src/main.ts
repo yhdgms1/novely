@@ -27,7 +27,7 @@ import en from './locales/en.ftl?raw';
 import ru from './locales/ru.ftl?raw';
 
 import lily_ok_png from './assets/lily.png';
-import outdoor_png from './assets/outdoor.png';
+import outdoor_jpg from './assets/outdoor.jpg';
 import green from './assets/green.png';
 import orange from './assets/orange.png';
 
@@ -55,7 +55,7 @@ const storage = storageAdapterLocal({
 	key: '29112026',
 });
 
-const outdoor = asset(outdoor_png);
+const outdoor = asset(outdoor_jpg);
 const music = asset(sakura_girl);
 
 const engine = novely({

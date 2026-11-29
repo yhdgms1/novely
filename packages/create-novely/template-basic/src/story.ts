@@ -1,7 +1,7 @@
 import { localize } from '@novely/core';
 import { engine } from './engine';
 
-import outdoor from './assets/outdoor.png';
+import outdoor from './assets/outdoor.jpg';
 
 const { script, action: a } = engine;
 
