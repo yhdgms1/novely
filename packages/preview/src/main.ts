@@ -14,7 +14,7 @@ import coreEn from '@novely/core/locales/en.ftl?raw';
 import coreRu from '@novely/core/locales/ru.ftl?raw';
 import { createRenderer } from '@novely/solid-renderer';
 
-import { showParticles } from '@novely/particles';
+import { showParticles } from '@novely/particles/eager';
 import { snow } from './particles';
 
 import '@novely/moment-presser/style.css';
