@@ -66,7 +66,7 @@ type ProviderProps = {
 const Provider: ParentComponent<ProviderProps> = (props) => {
 	const storageData = signalFromStored(props.storageData);
 	const coreData = signalFromStored(props.coreData);
-	const [language, setLanguage] = createSignal(props.storageData.get().meta[0]);
+	const [language, setLanguage] = createSignal(props.storageData.get().meta[0], { ownedWrite: true });
 
 	onCleanup(
 		props.storageData.subscribe((data) => {
